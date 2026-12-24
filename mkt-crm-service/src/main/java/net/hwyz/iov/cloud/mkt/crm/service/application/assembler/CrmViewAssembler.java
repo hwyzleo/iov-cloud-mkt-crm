@@ -22,6 +22,13 @@ public final class CrmViewAssembler {
     }
 
     public static CrmTestDriveAppointmentView toView(CrmTestDriveAppointment domain) {
+        return toView(domain, domain == null ? null : domain.getDealershipCode(),
+                domain == null ? null : domain.getSeriesCode(),
+                domain == null ? null : domain.getSlotCode());
+    }
+
+    public static CrmTestDriveAppointmentView toView(CrmTestDriveAppointment domain,
+                                                     String dealershipName, String seriesName, String slotTime) {
         if (domain == null) {
             return null;
         }
@@ -31,9 +38,12 @@ public final class CrmViewAssembler {
                 .userName(domain.getUserName())
                 .phone(domain.getPhone())
                 .seriesCode(domain.getSeriesCode())
+                .seriesName(seriesName)
                 .dealershipCode(domain.getDealershipCode())
+                .dealershipName(dealershipName)
                 .testDriveDate(domain.getTestDriveDate())
                 .slotCode(domain.getSlotCode())
+                .slotTime(slotTime)
                 .status(domain.getStatus() == null ? null : domain.getStatus().name())
                 .salesStaffId(domain.getSalesStaffId())
                 .remark(domain.getRemark())

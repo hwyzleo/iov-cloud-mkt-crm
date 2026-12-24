@@ -52,6 +52,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import net.hwyz.iov.cloud.mkt.crm.service.domain.model.CrmNotificationMessage;
+import net.hwyz.iov.cloud.mkt.crm.service.domain.gateway.CrmDealershipGateway;
+import net.hwyz.iov.cloud.mkt.crm.service.domain.gateway.CrmVehicleSeriesGateway;
 
 /**
  * 管理后台预约试驾应用服务单元测试（US-004 / US-005 / US-006）。
@@ -73,14 +75,19 @@ class CrmTestDriveAdminAppServiceTest {
     private CrmVehicleGateway vehicleGateway;
     @Mock
     private CrmNotificationGateway notificationGateway;
+    @Mock
+    private CrmVehicleSeriesGateway vehicleSeriesGateway;
+    @Mock
+    private CrmDealershipGateway dealershipGateway;
 
     private CrmTestDriveAdminAppService service;
 
     @BeforeEach
     void setUp() {
         service = new CrmTestDriveAdminAppService(appointmentRepository, vehicleRepository, slotRepository,
-                vehicleGateway, notificationGateway, new CrmTestDrivePolicy(), new CrmProperties(),
-                Clock.fixed(NOW, ZoneOffset.UTC));
+                vehicleGateway, notificationGateway,
+                new CrmTestDriveViewResolver(vehicleSeriesGateway, dealershipGateway, slotRepository),
+                new CrmTestDrivePolicy(), new CrmProperties(), Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     @Test

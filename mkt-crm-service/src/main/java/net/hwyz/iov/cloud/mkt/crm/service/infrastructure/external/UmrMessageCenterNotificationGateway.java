@@ -63,10 +63,10 @@ public class UmrMessageCenterNotificationGateway implements CrmNotificationGatew
         }
         Map<String, Object> params = new LinkedHashMap<>();
         params.put("appointmentNo", message.getAppointmentNo());
-        params.put("dealershipCode", safe(message.getDealershipCode()));
-        params.put("seriesCode", safe(message.getSeriesCode()));
+        params.put("dealershipName", safe(message.getDealershipName(), message.getDealershipCode()));
+        params.put("seriesName", safe(message.getSeriesName(), message.getSeriesCode()));
         params.put("testDriveDate", message.getTestDriveDate() == null ? "" : message.getTestDriveDate().toString());
-        params.put("slotCode", safe(message.getSlotCode()));
+        params.put("slotTime", safe(message.getSlotTime(), message.getSlotCode()));
 
         CrmProperties.Notification config = properties.getNotification();
         MessageSendRequest.MessageSendRequestBuilder builder = MessageSendRequest.builder()
@@ -105,7 +105,10 @@ public class UmrMessageCenterNotificationGateway implements CrmNotificationGatew
         }
     }
 
-    private String safe(String value) {
-        return value == null ? "" : value;
+    private String safe(String value, String fallback) {
+        if (StringUtils.hasText(value)) {
+            return value;
+        }
+        return StringUtils.hasText(fallback) ? fallback : "";
     }
 }

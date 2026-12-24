@@ -55,6 +55,7 @@ public class CrmTestDriveAdminAppService {
     private final CrmTestDriveSlotRepository slotRepository;
     private final CrmVehicleGateway vehicleGateway;
     private final CrmNotificationGateway notificationGateway;
+    private final CrmTestDriveViewResolver viewResolver;
     private final CrmTestDrivePolicy policy;
     private final CrmProperties properties;
     private final Clock crmClock;
@@ -85,8 +86,7 @@ public class CrmTestDriveAdminAppService {
                 .size(paging[1])
                 .build();
         CrmPage<CrmTestDriveAppointment> result = appointmentRepository.search(query);
-        return CrmPageView.of(result.getItems(), result.getTotal(), result.getPage(), result.getSize(),
-                CrmViewAssembler::toView);
+        return viewResolver.toPage(result);
     }
 
     /**
@@ -108,9 +108,9 @@ public class CrmTestDriveAdminAppService {
                 .updatedAt(now)
                 .build();
         updateAppointmentOrConflict(updated, appointment);
-        notifySafely(CrmNotificationMessage.of(CrmNotificationType.APPOINTMENT_CONFIRMED, updated,
+        notifySafely(viewResolver.toNotification(CrmNotificationType.APPOINTMENT_CONFIRMED, updated,
                 "您的试驾预约（单号：" + updated.getAppointmentNo() + "）已确认，请按预约时段到店。"));
-        return CrmViewAssembler.toView(updated);
+        return viewResolver.toView(updated);
     }
 
     /**
@@ -418,7 +418,7 @@ public class CrmTestDriveAdminAppService {
                 .updatedAt(time)
                 .build();
         updateAppointmentOrConflict(updated, appointment);
-        return CrmViewAssembler.toView(updated);
+        return viewResolver.toView(updated);
     }
 
     private void updateAppointmentOrConflict(CrmTestDriveAppointment updated,

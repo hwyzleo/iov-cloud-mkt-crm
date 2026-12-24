@@ -49,6 +49,7 @@ public class CrmTestDriveAppService {
     private final CrmVehicleSeriesGateway vehicleSeriesGateway;
     private final CrmDealershipGateway dealershipGateway;
     private final CrmNotificationGateway notificationGateway;
+    private final CrmTestDriveViewResolver viewResolver;
     private final CrmTestDrivePolicy policy;
     private final CrmProperties properties;
     private final Clock crmClock;
@@ -106,9 +107,9 @@ public class CrmTestDriveAppService {
                 .updatedAt(now)
                 .build();
         appointmentRepository.insert(appointment);
-        notifySafely(CrmNotificationMessage.of(CrmNotificationType.APPOINTMENT_SUBMITTED, appointment,
+        notifySafely(viewResolver.toNotification(CrmNotificationType.APPOINTMENT_SUBMITTED, appointment,
                 "您的试驾预约已提交，预约单号：" + appointment.getAppointmentNo() + "，请等待门店确认。"));
-        return CrmViewAssembler.toView(appointment);
+        return viewResolver.toView(appointment);
     }
 
     /**
@@ -129,8 +130,7 @@ public class CrmTestDriveAppService {
                 .size(paging[1])
                 .build();
         CrmPage<CrmTestDriveAppointment> result = appointmentRepository.search(query);
-        return CrmPageView.of(result.getItems(), result.getTotal(), result.getPage(), result.getSize(),
-                CrmViewAssembler::toView);
+        return viewResolver.toPage(result);
     }
 
     /**
@@ -143,7 +143,7 @@ public class CrmTestDriveAppService {
     public CrmTestDriveAppointmentView detail(String userId, String appointmentNo) {
         String owner = CrmGuard.requireUserId(userId);
         CrmTestDriveAppointment appointment = requireOwnedAppointment(owner, appointmentNo);
-        return CrmViewAssembler.toView(appointment);
+        return viewResolver.toView(appointment);
     }
 
     /**
@@ -175,7 +175,7 @@ public class CrmTestDriveAppService {
             throw new CrmException(CrmErrorCode.CRM_STATE_CONFLICT, "预约状态已变更，请刷新后重试");
         }
         releaseSlotSafely(appointment, nowInstant);
-        return CrmViewAssembler.toView(updated);
+        return viewResolver.toView(updated);
     }
 
     /**
@@ -248,9 +248,9 @@ public class CrmTestDriveAppService {
                 .updatedAt(nowInstant)
                 .build();
         appointmentRepository.insert(created);
-        notifySafely(CrmNotificationMessage.of(CrmNotificationType.APPOINTMENT_SUBMITTED, created,
+        notifySafely(viewResolver.toNotification(CrmNotificationType.APPOINTMENT_SUBMITTED, created,
                 "您的试驾预约已改期，新预约单号：" + created.getAppointmentNo() + "，请等待门店确认。"));
-        return CrmViewAssembler.toView(created);
+        return viewResolver.toView(created);
     }
 
     private CrmTestDriveAppointment requireOwnedAppointment(String owner, String appointmentNo) {

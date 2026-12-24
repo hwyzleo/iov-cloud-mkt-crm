@@ -38,11 +38,20 @@ public class CrmNotificationMessage {
 
     private String dealershipCode;
 
+    private String dealershipName;
+
     private String seriesCode;
+
+    private String seriesName;
 
     private LocalDate testDriveDate;
 
     private String slotCode;
+
+    /**
+     * 时段展示（如 09:00-10:00）
+     */
+    private String slotTime;
 
     /**
      * 展示文案（mock 通道/降级日志使用）
@@ -60,15 +69,37 @@ public class CrmNotificationMessage {
     public static CrmNotificationMessage of(CrmNotificationType type,
                                              CrmTestDriveAppointment appointment,
                                              String content) {
+        return of(type, appointment, appointment.getDealershipCode(),
+                appointment.getSeriesCode(), appointment.getSlotCode(), content);
+    }
+
+    /**
+     * 从预约单与展示信息构建通知消息
+     *
+     * @param type            通知类型
+     * @param appointment     预约单
+     * @param dealershipName  门店名称（缺失回退编码）
+     * @param seriesName      车系名称（缺失回退编码）
+     * @param slotTime        时段展示（缺失回退时段编码）
+     * @param content         展示文案
+     * @return 通知消息
+     */
+    public static CrmNotificationMessage of(CrmNotificationType type,
+                                             CrmTestDriveAppointment appointment,
+                                             String dealershipName, String seriesName,
+                                             String slotTime, String content) {
         return CrmNotificationMessage.builder()
                 .type(type)
                 .userId(appointment.getUserId())
                 .phone(appointment.getPhone())
                 .appointmentNo(appointment.getAppointmentNo())
                 .dealershipCode(appointment.getDealershipCode())
+                .dealershipName(dealershipName)
                 .seriesCode(appointment.getSeriesCode())
+                .seriesName(seriesName)
                 .testDriveDate(appointment.getTestDriveDate())
                 .slotCode(appointment.getSlotCode())
+                .slotTime(slotTime)
                 .content(content)
                 .build();
     }

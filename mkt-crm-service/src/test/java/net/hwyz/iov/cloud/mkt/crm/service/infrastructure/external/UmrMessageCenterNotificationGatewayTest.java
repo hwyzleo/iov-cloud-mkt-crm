@@ -60,10 +60,10 @@ class UmrMessageCenterNotificationGatewayTest {
         assertEquals("CRM_TEST_DRIVE_SUBMITTED", request.getTemplateCode());
         assertEquals(List.of("u1"), request.getAccountIds());
         assertEquals("cta_1", request.getParams().get("appointmentNo"));
-        assertEquals("D_1", request.getParams().get("dealershipCode"));
-        assertEquals("CL_1", request.getParams().get("seriesCode"));
+        assertEquals("门店1", request.getParams().get("dealershipName"));
+        assertEquals("车系1", request.getParams().get("seriesName"));
         assertEquals("2026-12-25", request.getParams().get("testDriveDate"));
-        assertEquals("AM", request.getParams().get("slotCode"));
+        assertEquals("09:00-10:00", request.getParams().get("slotTime"));
         assertEquals("CRM:APPOINTMENT_SUBMITTED:cta_1", request.getBizKey());
         assertEquals(Boolean.TRUE, request.getPush().getEnabled());
         assertEquals("MESSAGE_CENTER_NOTIFY", request.getPush().getTemplateCode());
@@ -117,7 +117,8 @@ class UmrMessageCenterNotificationGatewayTest {
     private CrmNotificationMessage message(CrmNotificationType type, String appointmentNo) {
         return CrmNotificationMessage.builder()
                 .type(type).userId("u1").phone("13800000000")
-                .appointmentNo(appointmentNo).dealershipCode("D_1").seriesCode("CL_1")
-                .testDriveDate(DATE).slotCode("AM").content("文案").build();
+                .appointmentNo(appointmentNo).dealershipCode("D_1").dealershipName("门店1")
+                .seriesCode("CL_1").seriesName("车系1")
+                .testDriveDate(DATE).slotCode("AM").slotTime("09:00-10:00").content("文案").build();
     }
 }

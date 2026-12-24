@@ -36,6 +36,7 @@ public class CrmTestDriveReminderAppService {
     private final CrmTestDriveAppointmentRepository appointmentRepository;
     private final CrmTestDriveSlotRepository slotRepository;
     private final CrmNotificationGateway notificationGateway;
+    private final CrmTestDriveViewResolver viewResolver;
     private final CrmProperties properties;
     private final Clock crmClock;
 
@@ -72,7 +73,7 @@ public class CrmTestDriveReminderAppService {
             }
             sent++;
             try {
-                notificationGateway.send(CrmNotificationMessage.of(CrmNotificationType.APPOINTMENT_REMINDER,
+                notificationGateway.send(viewResolver.toNotification(CrmNotificationType.APPOINTMENT_REMINDER,
                         appointment, "提醒：您预约的试驾（单号：" + appointment.getAppointmentNo() + "）将于 "
                                 + slotStart.format(TIME_FORMAT) + " 开始，请准时到店。"));
             } catch (RuntimeException exception) {

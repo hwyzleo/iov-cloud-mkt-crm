@@ -29,11 +29,26 @@ public class CrmTestDriveAppointmentView {
 
     private String seriesCode;
 
+    /**
+     * 车系名称（主数据回显，主数据不可用时回车系编码）
+     */
+    private String seriesName;
+
     private String dealershipCode;
+
+    /**
+     * 门店名称（主数据回显，主数据不可用时回退门店编码）
+     */
+    private String dealershipName;
 
     private LocalDate testDriveDate;
 
     private String slotCode;
+
+    /**
+     * 时段展示（如 09:00-10:00，时段缺失时回退时段编码）
+     */
+    private String slotTime;
 
     private String status;
 

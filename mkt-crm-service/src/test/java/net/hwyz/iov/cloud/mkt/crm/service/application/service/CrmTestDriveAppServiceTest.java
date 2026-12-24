@@ -85,6 +85,7 @@ class CrmTestDriveAppServiceTest {
         Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
         service = new CrmTestDriveAppService(appointmentRepository, vehicleRepository, slotRepository,
                 vehicleSeriesGateway, dealershipGateway, notificationGateway,
+                new CrmTestDriveViewResolver(vehicleSeriesGateway, dealershipGateway, slotRepository),
                 new CrmTestDrivePolicy(), properties, clock);
     }
 
