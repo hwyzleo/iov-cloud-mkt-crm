@@ -50,6 +50,8 @@ public final class CrmWebAssembler {
                 .testDriveDate(request.getTestDriveDate())
                 .slotCode(request.getSlotCode())
                 .remark(request.getRemark())
+                .dealershipCode(request.getDealershipCode())
+                .seriesCode(request.getSeriesCode())
                 .build();
     }
 

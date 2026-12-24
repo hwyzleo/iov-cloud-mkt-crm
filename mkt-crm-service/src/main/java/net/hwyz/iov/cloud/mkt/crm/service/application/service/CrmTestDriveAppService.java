@@ -196,13 +196,19 @@ public class CrmTestDriveAppService {
         java.time.LocalDate newDate = CrmGuard.requireDate(cmd.getTestDriveDate(), "试驾日期");
         String newSlotCode = CrmGuard.requireText(cmd.getSlotCode(), "试驾时段", 32);
         String newRemark = CrmGuard.optionalText(cmd.getRemark(), "备注", 500);
-        requireMasterData(original.getSeriesCode(), original.getDealershipCode());
-        requireEnabledVehicle(original.getDealershipCode(), original.getSeriesCode());
-        slotRepository.findBySlot(original.getDealershipCode(), newDate, newSlotCode)
+        String optionalDealership = CrmGuard.optionalText(cmd.getDealershipCode(), "门店", 64);
+        String optionalSeries = CrmGuard.optionalText(cmd.getSeriesCode(), "车系", 64);
+        final String targetDealershipCode = optionalDealership != null
+                ? optionalDealership : original.getDealershipCode();
+        final String targetSeriesCode = optionalSeries != null
+                ? optionalSeries : original.getSeriesCode();
+        requireMasterData(targetSeriesCode, targetDealershipCode);
+        requireEnabledVehicle(targetDealershipCode, targetSeriesCode);
+        slotRepository.findBySlot(targetDealershipCode, newDate, newSlotCode)
                 .orElseThrow(() -> new CrmException(CrmErrorCode.CRM_SLOT_NOT_FOUND,
-                        "试驾时段配额不存在: " + original.getDealershipCode() + "/" + newDate + "/" + newSlotCode));
-        appointmentRepository.findActiveDuplicate(owner, original.getDealershipCode(),
-                        original.getSeriesCode(), newDate, newSlotCode, original.getAppointmentNo())
+                        "试驾时段配额不存在: " + targetDealershipCode + "/" + newDate + "/" + newSlotCode));
+        appointmentRepository.findActiveDuplicate(owner, targetDealershipCode,
+                        targetSeriesCode, newDate, newSlotCode, original.getAppointmentNo())
                 .ifPresent(existing -> {
                     throw new CrmException(CrmErrorCode.CRM_DUPLICATE_APPOINTMENT,
                             "该时段已有预约，预约单号: " + existing.getAppointmentNo());
@@ -218,7 +224,7 @@ public class CrmTestDriveAppService {
             throw new CrmException(CrmErrorCode.CRM_STATE_CONFLICT, "预约状态已变更，请刷新后重试");
         }
         releaseSlotSafely(original, nowInstant);
-        if (slotRepository.tryBook(original.getDealershipCode(), newDate, newSlotCode, nowInstant) == 0) {
+        if (slotRepository.tryBook(targetDealershipCode, newDate, newSlotCode, nowInstant) == 0) {
             throw new CrmException(CrmErrorCode.CRM_SLOT_FULL, "时段已约满");
         }
         CrmTestDriveAppointment created = CrmTestDriveAppointment.builder()
@@ -226,8 +232,8 @@ public class CrmTestDriveAppService {
                 .userId(original.getUserId())
                 .userName(original.getUserName())
                 .phone(original.getPhone())
-                .seriesCode(original.getSeriesCode())
-                .dealershipCode(original.getDealershipCode())
+                .seriesCode(targetSeriesCode)
+                .dealershipCode(targetDealershipCode)
                 .testDriveDate(newDate)
                 .slotCode(newSlotCode)
                 .status(TestDriveAppointmentStatus.PENDING_CONFIRM)

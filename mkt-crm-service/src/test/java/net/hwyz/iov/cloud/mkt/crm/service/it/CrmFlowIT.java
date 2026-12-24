@@ -107,6 +107,8 @@ class CrmFlowIT {
     private static final String OPERATOR = "tester";
     private static final String DEALER = "D_IT";
     private static final String SERIES = "CL_IT";
+    private static final String DEALER_2 = "D_IT2";
+    private static final String SERIES_2 = "CL_IT2";
 
     @Autowired
     private CrmTestDriveAppService appService;
@@ -137,6 +139,10 @@ class CrmFlowIT {
                 .code(SERIES).name("IT车型").nameLocal("IT车系").build());
         lenient().when(dealershipClient.getByCode(DEALER)).thenReturn(DealershipExService.builder()
                 .code(DEALER).name("IT门店").address("IT地址").build());
+        lenient().when(carLineClient.getByCode(SERIES_2)).thenReturn(CarLineResponse.builder()
+                .code(SERIES_2).name("IT车型2").nameLocal("IT车系2").build());
+        lenient().when(dealershipClient.getByCode(DEALER_2)).thenReturn(DealershipExService.builder()
+                .code(DEALER_2).name("IT门店2").address("IT地址2").build());
         lenient().when(vehicleClient.getByVin("VIN_IT")).thenReturn(VehicleExResponse.builder()
                 .vin("VIN_IT").build());
     }
@@ -268,10 +274,29 @@ class CrmFlowIT {
         assertEquals(1L, count("SELECT booked_count FROM crm_test_drive_slot WHERE dealership_code = ?"
                 + " AND test_drive_date = ? AND slot_code = ?", DEALER, newDate, "PM"));
 
+        // 改期可更换门店/车系：按目标门店车系校验资源与配额，原单释放
+        adminAppService.createVehicle(CrmTestDriveVehicleCmd.builder()
+                .operator(OPERATOR).dealershipCode(DEALER_2).seriesCode(SERIES_2).build());
+        LocalDate date3 = LocalDate.now().plusDays(18);
+        adminAppService.createSlot(slotCmd(DEALER_2, date3, "AM", LocalTime.of(9, 0), LocalTime.of(10, 0), 2));
+        CrmTestDriveAppointmentView moved = appService.reschedule(CrmTestDriveRescheduleCmd.builder()
+                .userId("u1").appointmentNo(rescheduled.getAppointmentNo())
+                .testDriveDate(date3).slotCode("AM")
+                .dealershipCode(DEALER_2).seriesCode(SERIES_2).remark("换店换车型").build());
+        assertEquals(DEALER_2, moved.getDealershipCode());
+        assertEquals(SERIES_2, moved.getSeriesCode());
+        assertEquals(rescheduled.getAppointmentNo(), moved.getOriginAppointmentNo());
+        assertEquals(TestDriveAppointmentStatus.CANCELLED.name(),
+                appService.detail("u1", rescheduled.getAppointmentNo()).getStatus());
+        assertEquals(0L, count("SELECT booked_count FROM crm_test_drive_slot WHERE dealership_code = ?"
+                + " AND test_drive_date = ? AND slot_code = ?", DEALER, newDate, "PM"));
+        assertEquals(1L, count("SELECT booked_count FROM crm_test_drive_slot WHERE dealership_code = ?"
+                + " AND test_drive_date = ? AND slot_code = ?", DEALER_2, date3, "AM"));
+
         // 后台非法流转：待确认直接完成 -> 103009
         CrmException illegal = assertThrows(CrmException.class,
                 () -> adminAppService.complete(CrmTestDriveActionCmd.builder()
-                        .operator(OPERATOR).appointmentNo(rescheduled.getAppointmentNo()).build()));
+                        .operator(OPERATOR).appointmentNo(moved.getAppointmentNo()).build()));
         assertEquals(CrmErrorCode.CRM_STATE_CONFLICT.getCode(), illegal.getErrorCode().getCode());
     }
 

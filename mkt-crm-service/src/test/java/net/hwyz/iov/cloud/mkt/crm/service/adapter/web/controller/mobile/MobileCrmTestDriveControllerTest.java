@@ -137,13 +137,16 @@ class MobileCrmTestDriveControllerTest {
         when(appService.reschedule(any())).thenReturn(CrmTestDriveAppointmentView.builder()
                 .appointmentNo("cta_2").originAppointmentNo("cta_1").status("PENDING_CONFIRM").build());
         mockMvc.perform(post(BASE + "/appointments/cta_1/action/reschedule").contentType("application/json")
-                        .content("{\"testDriveDate\":\"2026-12-26\",\"slotCode\":\"S2\"}"))
+                        .content("{\"testDriveDate\":\"2026-12-26\",\"slotCode\":\"S2\","
+                                + "\"dealershipCode\":\"D_2\",\"seriesCode\":\"CL_2\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.originAppointmentNo").value("cta_1"));
         ArgumentCaptor<CrmTestDriveRescheduleCmd> captor = ArgumentCaptor.forClass(CrmTestDriveRescheduleCmd.class);
         verify(appService).reschedule(captor.capture());
         assertEquals("cta_1", captor.getValue().getAppointmentNo());
         assertEquals("u1", captor.getValue().getUserId());
+        assertEquals("D_2", captor.getValue().getDealershipCode());
+        assertEquals("CL_2", captor.getValue().getSeriesCode());
     }
 
     @Test

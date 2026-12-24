@@ -27,4 +27,14 @@ public class CrmTestDriveRescheduleCmd {
     private String slotCode;
 
     private String remark;
+
+    /**
+     * 目标门店（可选，未传沿用原单）
+     */
+    private String dealershipCode;
+
+    /**
+     * 目标车系（可选，未传沿用原单）
+     */
+    private String seriesCode;
 }

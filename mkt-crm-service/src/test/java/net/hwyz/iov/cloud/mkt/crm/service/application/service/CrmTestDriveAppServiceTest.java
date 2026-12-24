@@ -319,6 +319,8 @@ class CrmTestDriveAppServiceTest {
 
         assertEquals(newDate, view.getTestDriveDate());
         assertEquals("S2", view.getSlotCode());
+        assertEquals("D_1", view.getDealershipCode());
+        assertEquals("CL_1", view.getSeriesCode());
         assertEquals("cta_1", view.getOriginAppointmentNo());
         assertEquals("PENDING_CONFIRM", view.getStatus());
         assertTrue(view.getAppointmentNo().startsWith("cta_"));
@@ -326,6 +328,65 @@ class CrmTestDriveAppServiceTest {
         verify(slotRepository).tryBook(eq("D_1"), eq(newDate), eq("S2"), any());
         verify(appointmentRepository).insert(any());
         verify(notificationGateway).send(eq(CrmNotificationType.APPOINTMENT_SUBMITTED), eq("13800000000"), anyString());
+    }
+
+    @Test
+    @DisplayName("改期：可更换门店/车系，按目标门店车系校验主数据、资源、配额与重复预约")
+    void 改期可更换门店与车系() {
+        CrmTestDriveAppointment original = appointment(TestDriveAppointmentStatus.CONFIRMED);
+        LocalDate newDate = LocalDate.of(2026, 12, 27);
+        when(appointmentRepository.findByAppointmentNo("cta_1")).thenReturn(Optional.of(original));
+        when(slotRepository.findBySlot("D_1", DATE, "S1"))
+                .thenReturn(Optional.of(slot(DATE, LocalTime.of(5, 0))));
+        when(vehicleSeriesGateway.findSeries("CL_2")).thenReturn(Optional.of(
+                CrmVehicleSeriesRef.builder().code("CL_2").name("车型2").build()));
+        when(dealershipGateway.findDealership("D_2")).thenReturn(Optional.of(
+                CrmDealershipRef.builder().code("D_2").name("门店2").build()));
+        when(vehicleRepository.existsEnabled("D_2", "CL_2")).thenReturn(true);
+        when(slotRepository.findBySlot("D_2", newDate, "S9"))
+                .thenReturn(Optional.of(slot(newDate, LocalTime.of(14, 0))));
+        when(appointmentRepository.findActiveDuplicate("u1", "D_2", "CL_2", newDate, "S9", "cta_1"))
+                .thenReturn(Optional.empty());
+        when(appointmentRepository.updateWithVersion(any(), eq(0))).thenReturn(1);
+        when(slotRepository.tryBook(eq("D_2"), eq(newDate), eq("S9"), any())).thenReturn(1);
+
+        CrmTestDriveAppointmentView view = service.reschedule(CrmTestDriveRescheduleCmd.builder()
+                .userId("u1").appointmentNo("cta_1").testDriveDate(newDate).slotCode("S9")
+                .dealershipCode(" D_2 ").seriesCode(" CL_2 ").remark("换店换车型").build());
+
+        assertEquals("D_2", view.getDealershipCode());
+        assertEquals("CL_2", view.getSeriesCode());
+        assertEquals(newDate, view.getTestDriveDate());
+        assertEquals("S9", view.getSlotCode());
+        assertEquals("cta_1", view.getOriginAppointmentNo());
+        verify(slotRepository).release(eq("D_1"), eq(DATE), eq("S1"), any());
+        verify(slotRepository).tryBook(eq("D_2"), eq(newDate), eq("S9"), any());
+        verify(appointmentRepository).insert(any());
+        verify(notificationGateway).send(eq(CrmNotificationType.APPOINTMENT_SUBMITTED),
+                eq("13800000000"), anyString());
+    }
+
+    @Test
+    @DisplayName("改期：更换到未启用试驾车资源的门店/车系拒绝 103007")
+    void 改期更换门店车系资源未启用() {
+        CrmTestDriveAppointment original = appointment(TestDriveAppointmentStatus.CONFIRMED);
+        LocalDate newDate = LocalDate.of(2026, 12, 27);
+        when(appointmentRepository.findByAppointmentNo("cta_1")).thenReturn(Optional.of(original));
+        when(slotRepository.findBySlot("D_1", DATE, "S1"))
+                .thenReturn(Optional.of(slot(DATE, LocalTime.of(5, 0))));
+        when(vehicleSeriesGateway.findSeries("CL_2")).thenReturn(Optional.of(
+                CrmVehicleSeriesRef.builder().code("CL_2").name("车型2").build()));
+        when(dealershipGateway.findDealership("D_2")).thenReturn(Optional.of(
+                CrmDealershipRef.builder().code("D_2").name("门店2").build()));
+        when(vehicleRepository.existsEnabled("D_2", "CL_2")).thenReturn(false);
+
+        CrmException ex = assertThrows(CrmException.class, () -> service.reschedule(
+                CrmTestDriveRescheduleCmd.builder().userId("u1").appointmentNo("cta_1")
+                        .testDriveDate(newDate).slotCode("S9")
+                        .dealershipCode("D_2").seriesCode("CL_2").build()));
+        assertEquals(CrmErrorCode.CRM_TEST_DRIVE_VEHICLE_UNAVAILABLE.getCode(),
+                ex.getErrorCode().getCode());
+        verify(slotRepository, never()).tryBook(anyString(), any(), anyString(), any());
     }
 
     @Test
