@@ -1,0 +1,43 @@
+# MKT-CRM 客户关系管理子域配置（MKT-CRM-DSN-CR-001）
+# 本文件只承载非敏感逻辑开关与固定语义；数据源凭据经 Nacos 共享配置注入，不在此保存。
+
+# FW-WEB 时间治理：显式业务时区，禁止 systemDefault 猜测（全 UTC 栈）
+iov:
+  web:
+    jackson:
+      zone-id: ${IOV_JACKSON_ZONE_ID:UTC}
+  mysql:
+    mapper-validation:
+      mode: fail
+
+spring:
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+  cloud:
+    openfeign:
+      client:
+        config:
+          # 主数据只读查询均位于预约主链路上，设置短超时并由 Gateway 映射为 103013（fail-closed）
+          crmMdmCarLineClient:
+            connect-timeout: 500
+            read-timeout: 1000
+          crmOrgDealershipClient:
+            connect-timeout: 500
+            read-timeout: 1000
+          crmVmdVehicleClient:
+            connect-timeout: 500
+            read-timeout: 1000
+
+mybatis-plus:
+  mapper-locations: classpath*:mappers/*.xml
+  type-aliases-package: net.hwyz.iov.cloud.mkt.crm.service.infrastructure.persistence.po
+
+crm:
+  page-size-default: ${CRM_PAGE_SIZE_DEFAULT:10}
+  page-size-max: ${CRM_PAGE_SIZE_MAX:50}
+  # 试驾前提醒：定时扫描已确认且未提醒的预约，时段开始前 lead-minutes 内发送提醒
+  reminder:
+    enabled: ${CRM_REMINDER_ENABLED:true}
+    scan-interval-ms: ${CRM_REMINDER_SCAN_INTERVAL_MS:60000}
+    lead-minutes: ${CRM_REMINDER_LEAD_MINUTES:1440}

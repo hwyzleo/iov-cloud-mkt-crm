@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>net.hwyz.iov.cloud.mkt</groupId>
+    <artifactId>mkt-crm</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <name>mkt-crm</name>
+    <description>Customer Relationship Management - 客户关系管理</description>
+
+    <modules>
+        <module>mkt-crm-api</module>
+        <module>mkt-crm-service</module>
+    </modules>
+
+</project>

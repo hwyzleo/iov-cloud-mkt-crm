@@ -1,0 +1,23 @@
+# MKT-CRM 数据库版本管理说明
+
+## Flyway 版本化策略
+
+本项目使用 Flyway 管理 `db_crm` 中的表结构与初始化数据，配置见 `bootstrap.yml`。
+
+- 迁移脚本目录：`mkt-crm-service/src/main/resources/db/migration/`
+- 版本记录表：`db_crm.flyway_schema_history`
+- `validate-on-migrate: true`：已应用迁移的版本号与校验和必须与本地脚本一致，**不得修改或重命名已发布的迁移文件**
+
+## 版本号规则
+
+采用三段式语义化版本号：`V{主版本}.{次版本}.{补丁版本}__{描述}.sql`。
+
+| 版本 | 说明 |
+| --- | --- |
+| V1.0.0 | 预约试驾建表：试驾预约单、试驾车资源、试驾时段配额 3 张表（MKT-CRM-DSN-CR-001） |
+
+## 注意事项
+
+- 时间列统一为 `DATETIME(3)`，按 UTC 墙钟写入，脚本内使用 `UTC_TIMESTAMP(3)`，不要使用 `NOW()`。
+- `crm_test_drive_appointment.appointment_no` 唯一；`crm_test_drive_slot` 以 `(dealership_code, test_drive_date, slot_code)` 唯一。
+- 列表查询必须在 SQL 层分页（MyBatis-Plus `Page`），禁止内存分页。
