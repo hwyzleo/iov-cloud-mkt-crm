@@ -2,7 +2,6 @@ package net.hwyz.iov.cloud.mkt.crm.service.adapter.web.controller.mobile;
 
 import lombok.RequiredArgsConstructor;
 import net.hwyz.iov.cloud.framework.common.bean.ApiResponse;
-import net.hwyz.iov.cloud.framework.security.annotation.RequiresLogin;
 import net.hwyz.iov.cloud.framework.web.context.SecurityContextHolder;
 import net.hwyz.iov.cloud.mkt.crm.service.adapter.web.assembler.CrmWebAssembler;
 import net.hwyz.iov.cloud.mkt.crm.service.adapter.web.vo.request.CrmTestDriveActionRequest;
@@ -30,13 +29,12 @@ import java.util.List;
 /**
  * 预约试驾手机端 API（US-001 / US-002 / US-003 / US-005）。
  * <p>
- * 全部端点要求登录（@RequiresLogin），用户身份只取安全上下文。
+ * 登录鉴权由网关统一完成，用户身份只取安全上下文。
  *
  * @author hwyz_leo
  */
 @RestController
 @RequiredArgsConstructor
-@RequiresLogin
 @RequestMapping("/api/mobile/crm/v1/test-drive")
 public class MobileCrmTestDriveController {
 
