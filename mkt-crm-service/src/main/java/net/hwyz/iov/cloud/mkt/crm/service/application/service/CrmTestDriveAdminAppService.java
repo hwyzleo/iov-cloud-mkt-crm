@@ -18,6 +18,7 @@ import net.hwyz.iov.cloud.mkt.crm.service.common.exception.CrmException;
 import net.hwyz.iov.cloud.mkt.crm.service.common.util.CrmGuard;
 import net.hwyz.iov.cloud.mkt.crm.service.domain.gateway.CrmNotificationGateway;
 import net.hwyz.iov.cloud.mkt.crm.service.domain.gateway.CrmVehicleGateway;
+import net.hwyz.iov.cloud.mkt.crm.service.domain.model.CrmNotificationMessage;
 import net.hwyz.iov.cloud.mkt.crm.service.domain.model.CrmPage;
 import net.hwyz.iov.cloud.mkt.crm.service.domain.model.CrmTestDriveAppointment;
 import net.hwyz.iov.cloud.mkt.crm.service.domain.model.CrmTestDriveAppointmentQuery;
@@ -107,8 +108,8 @@ public class CrmTestDriveAdminAppService {
                 .updatedAt(now)
                 .build();
         updateAppointmentOrConflict(updated, appointment);
-        notifySafely(CrmNotificationType.APPOINTMENT_CONFIRMED, updated.getPhone(),
-                "您的试驾预约（单号：" + updated.getAppointmentNo() + "）已确认，请按预约时段到店。");
+        notifySafely(CrmNotificationMessage.of(CrmNotificationType.APPOINTMENT_CONFIRMED, updated,
+                "您的试驾预约（单号：" + updated.getAppointmentNo() + "）已确认，请按预约时段到店。"));
         return CrmViewAssembler.toView(updated);
     }
 
@@ -475,12 +476,12 @@ public class CrmTestDriveAdminAppService {
         }
     }
 
-    private void notifySafely(CrmNotificationType type, String phone, String content) {
+    private void notifySafely(CrmNotificationMessage message) {
         try {
-            notificationGateway.send(type, phone, content);
+            notificationGateway.send(message);
         } catch (RuntimeException exception) {
-            log.warn("预约试驾通知发送失败（不阻塞主流程）: type={}, phone={}, cause={}",
-                    type, phone, exception.getMessage());
+            log.warn("预约试驾通知发送失败（不阻塞主流程）: type={}, appointmentNo={}, cause={}",
+                    message.getType(), message.getAppointmentNo(), exception.getMessage());
         }
     }
 }

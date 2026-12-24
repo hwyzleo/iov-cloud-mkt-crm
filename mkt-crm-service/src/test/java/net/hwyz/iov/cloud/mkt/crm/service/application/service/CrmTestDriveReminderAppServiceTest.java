@@ -26,12 +26,14 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import net.hwyz.iov.cloud.mkt.crm.service.domain.model.CrmNotificationMessage;
 
 /**
  * 试驾前提醒应用服务单元测试（US-006）。
@@ -68,8 +70,10 @@ class CrmTestDriveReminderAppServiceTest {
                 .thenReturn(Optional.of(slot(TODAY, LocalTime.of(5, 0))));
         when(appointmentRepository.markReminderSent(eq("cta_1"), eq(0), any())).thenReturn(1);
         assertEquals(1, service.sendDueReminders());
-        verify(notificationGateway).send(eq(CrmNotificationType.APPOINTMENT_REMINDER),
-                eq("13800000000"), anyString());
+        verify(notificationGateway).send(argThat((CrmNotificationMessage m) ->
+                m.getType() == CrmNotificationType.APPOINTMENT_REMINDER
+                        && "13800000000".equals(m.getPhone())
+                        && "u1".equals(m.getUserId())));
     }
 
     @Test
@@ -92,7 +96,7 @@ class CrmTestDriveReminderAppServiceTest {
         when(appointmentRepository.markReminderSent(eq("cta_cas"), eq(0), any())).thenReturn(0);
 
         assertEquals(0, service.sendDueReminders());
-        verify(notificationGateway, never()).send(any(), anyString(), eq("13800000000"));
+        verify(notificationGateway, never()).send(any());
     }
 
     @Test
@@ -104,7 +108,7 @@ class CrmTestDriveReminderAppServiceTest {
                 .thenReturn(Optional.of(slot(TODAY, LocalTime.of(5, 0))));
         when(appointmentRepository.markReminderSent(eq("cta_1"), eq(0), any())).thenReturn(1);
         doThrow(new RuntimeException("sms down")).when(notificationGateway)
-                .send(any(), anyString(), anyString());
+                .send(any());
         assertEquals(1, service.sendDueReminders());
     }
 

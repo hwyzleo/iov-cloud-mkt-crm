@@ -18,6 +18,8 @@
         <crm.version>0.0.1-SNAPSHOT</crm.version>
         <!-- 门店主数据契约：edd-org-api 未由父 POM 统一管理 -->
         <org.version>0.0.1-SNAPSHOT</org.version>
+        <!-- 统一消息触达契约：edd-umr-api 未由父 POM 统一管理 -->
+        <umr.version>0.0.1-SNAPSHOT</umr.version>
     </properties>
 
     <dependencies>
@@ -64,6 +66,13 @@
             <groupId>net.hwyz.iov.cloud.edd</groupId>
             <artifactId>edd-vmd-api</artifactId>
             <version>${vmd.version}</version>
+        </dependency>
+
+        <!-- 统一消息触达契约（EDD-UMR Feign 站内信 + 可选推送） -->
+        <dependency>
+            <groupId>net.hwyz.iov.cloud.edd</groupId>
+            <artifactId>edd-umr-api</artifactId>
+            <version>${umr.version}</version>
         </dependency>
 
         <!-- 数据库迁移：Flyway -->

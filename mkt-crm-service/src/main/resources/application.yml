@@ -28,6 +28,10 @@ spring:
           crmVmdVehicleClient:
             connect-timeout: 500
             read-timeout: 1000
+          # EDD-UMR 消息中心发送：位于预约写路径通知环节，短超时 + 调用方捕获异常不阻塞主流程
+          messageService:
+            connect-timeout: 500
+            read-timeout: 800
 
 mybatis-plus:
   mapper-locations: classpath*:mappers/*.xml
@@ -36,6 +40,12 @@ mybatis-plus:
 crm:
   page-size-default: ${CRM_PAGE_SIZE_DEFAULT:10}
   page-size-max: ${CRM_PAGE_SIZE_MAX:50}
+  # 通知配置：默认对接 EDD-UMR 消息中心（站内信 + 可选 APP 推送）；mode=mock 可切回 MockSms
+  notification:
+    mode: ${CRM_NOTIFICATION_MODE:umr}
+    category-code: ${CRM_NOTIFICATION_CATEGORY_CODE:TEST_DRIVE}
+    push-enabled: ${CRM_NOTIFICATION_PUSH_ENABLED:true}
+    push-template-code: ${CRM_NOTIFICATION_PUSH_TEMPLATE_CODE:MESSAGE_CENTER_NOTIFY}
   # 试驾前提醒：定时扫描已确认且未提醒的预约，时段开始前 lead-minutes 内发送提醒
   reminder:
     enabled: ${CRM_REMINDER_ENABLED:true}

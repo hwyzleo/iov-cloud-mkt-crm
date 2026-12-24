@@ -45,12 +45,14 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import net.hwyz.iov.cloud.mkt.crm.service.domain.model.CrmNotificationMessage;
 
 /**
  * 手机端预约试驾应用服务单元测试（US-001 / US-002 / US-003 / US-006）。
@@ -114,8 +116,11 @@ class CrmTestDriveAppServiceTest {
         assertEquals(0, captor.getValue().getVersion());
         assertEquals(false, captor.getValue().getOriginAppointmentNo() != null);
         verify(slotRepository).tryBook(eq("D_1"), eq(DATE), eq("S1"), any());
-        verify(notificationGateway).send(eq(CrmNotificationType.APPOINTMENT_SUBMITTED),
-                eq("13800000000"), anyString());
+        verify(notificationGateway).send(argThat((CrmNotificationMessage m) ->
+                m.getType() == CrmNotificationType.APPOINTMENT_SUBMITTED
+                        && "13800000000".equals(m.getPhone())
+                        && "u1".equals(m.getUserId())
+                        && m.getAppointmentNo() != null));
     }
 
     @Test
@@ -192,7 +197,7 @@ class CrmTestDriveAppServiceTest {
         CrmException ex = assertThrows(CrmException.class, () -> service.create(createCmd().build()));
         assertEquals(CrmErrorCode.CRM_SLOT_FULL.getCode(), ex.getErrorCode().getCode());
         verify(appointmentRepository, never()).insert(any());
-        verify(notificationGateway, never()).send(any(), anyString(), anyString());
+        verify(notificationGateway, never()).send(any());
     }
 
     @Test
@@ -206,7 +211,7 @@ class CrmTestDriveAppServiceTest {
                 .thenReturn(Optional.empty());
         when(slotRepository.tryBook(eq("D_1"), eq(DATE), eq("S1"), any())).thenReturn(1);
         doThrow(new RuntimeException("sms down")).when(notificationGateway)
-                .send(any(), anyString(), anyString());
+                .send(any());
         CrmTestDriveAppointmentView view = service.create(createCmd().build());
         assertEquals("PENDING_CONFIRM", view.getStatus());
         verify(appointmentRepository).insert(any());
@@ -327,7 +332,10 @@ class CrmTestDriveAppServiceTest {
         verify(slotRepository).release(eq("D_1"), eq(DATE), eq("S1"), any());
         verify(slotRepository).tryBook(eq("D_1"), eq(newDate), eq("S2"), any());
         verify(appointmentRepository).insert(any());
-        verify(notificationGateway).send(eq(CrmNotificationType.APPOINTMENT_SUBMITTED), eq("13800000000"), anyString());
+        verify(notificationGateway).send(argThat((CrmNotificationMessage m) ->
+                m.getType() == CrmNotificationType.APPOINTMENT_SUBMITTED
+                        && "13800000000".equals(m.getPhone())
+                        && "D_1".equals(m.getDealershipCode())));
     }
 
     @Test
@@ -362,8 +370,10 @@ class CrmTestDriveAppServiceTest {
         verify(slotRepository).release(eq("D_1"), eq(DATE), eq("S1"), any());
         verify(slotRepository).tryBook(eq("D_2"), eq(newDate), eq("S9"), any());
         verify(appointmentRepository).insert(any());
-        verify(notificationGateway).send(eq(CrmNotificationType.APPOINTMENT_SUBMITTED),
-                eq("13800000000"), anyString());
+        verify(notificationGateway).send(argThat((CrmNotificationMessage m) ->
+                m.getType() == CrmNotificationType.APPOINTMENT_SUBMITTED
+                        && "D_2".equals(m.getDealershipCode())
+                        && "CL_2".equals(m.getSeriesCode())));
     }
 
     @Test

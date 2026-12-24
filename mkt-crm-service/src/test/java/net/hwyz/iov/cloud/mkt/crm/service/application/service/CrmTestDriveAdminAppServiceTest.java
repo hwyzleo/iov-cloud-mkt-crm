@@ -45,11 +45,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import net.hwyz.iov.cloud.mkt.crm.service.domain.model.CrmNotificationMessage;
 
 /**
  * 管理后台预约试驾应用服务单元测试（US-004 / US-005 / US-006）。
@@ -91,8 +93,10 @@ class CrmTestDriveAdminAppServiceTest {
                 .operator("admin").appointmentNo("cta_1").salesStaffId("staff_1").build());
         assertEquals("CONFIRMED", view.getStatus());
         assertEquals("staff_1", view.getSalesStaffId());
-        verify(notificationGateway).send(eq(CrmNotificationType.APPOINTMENT_CONFIRMED),
-                eq("13800000000"), anyString());
+        verify(notificationGateway).send(argThat((CrmNotificationMessage m) ->
+                m.getType() == CrmNotificationType.APPOINTMENT_CONFIRMED
+                        && "13800000000".equals(m.getPhone())
+                        && "u1".equals(m.getUserId())));
     }
 
     @Test

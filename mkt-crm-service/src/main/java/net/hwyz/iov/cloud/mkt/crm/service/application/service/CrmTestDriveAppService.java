@@ -17,6 +17,7 @@ import net.hwyz.iov.cloud.mkt.crm.service.domain.gateway.CrmDealershipGateway;
 import net.hwyz.iov.cloud.mkt.crm.service.domain.gateway.CrmNotificationGateway;
 import net.hwyz.iov.cloud.mkt.crm.service.domain.gateway.CrmVehicleSeriesGateway;
 import net.hwyz.iov.cloud.mkt.crm.service.domain.model.CrmPage;
+import net.hwyz.iov.cloud.mkt.crm.service.domain.model.CrmNotificationMessage;
 import net.hwyz.iov.cloud.mkt.crm.service.domain.model.CrmTestDriveAppointment;
 import net.hwyz.iov.cloud.mkt.crm.service.domain.model.CrmTestDriveAppointmentQuery;
 import net.hwyz.iov.cloud.mkt.crm.service.domain.model.CrmTestDriveSlot;
@@ -105,8 +106,8 @@ public class CrmTestDriveAppService {
                 .updatedAt(now)
                 .build();
         appointmentRepository.insert(appointment);
-        notifySafely(CrmNotificationType.APPOINTMENT_SUBMITTED, phone,
-                "您的试驾预约已提交，预约单号：" + appointment.getAppointmentNo() + "，请等待门店确认。");
+        notifySafely(CrmNotificationMessage.of(CrmNotificationType.APPOINTMENT_SUBMITTED, appointment,
+                "您的试驾预约已提交，预约单号：" + appointment.getAppointmentNo() + "，请等待门店确认。"));
         return CrmViewAssembler.toView(appointment);
     }
 
@@ -247,8 +248,8 @@ public class CrmTestDriveAppService {
                 .updatedAt(nowInstant)
                 .build();
         appointmentRepository.insert(created);
-        notifySafely(CrmNotificationType.APPOINTMENT_SUBMITTED, created.getPhone(),
-                "您的试驾预约已改期，新预约单号：" + created.getAppointmentNo() + "，请等待门店确认。");
+        notifySafely(CrmNotificationMessage.of(CrmNotificationType.APPOINTMENT_SUBMITTED, created,
+                "您的试驾预约已改期，新预约单号：" + created.getAppointmentNo() + "，请等待门店确认。"));
         return CrmViewAssembler.toView(created);
     }
 
@@ -292,12 +293,12 @@ public class CrmTestDriveAppService {
         return appointment.getVersion() == null ? 0 : appointment.getVersion();
     }
 
-    private void notifySafely(CrmNotificationType type, String phone, String content) {
+    private void notifySafely(CrmNotificationMessage message) {
         try {
-            notificationGateway.send(type, phone, content);
+            notificationGateway.send(message);
         } catch (RuntimeException exception) {
-            log.warn("预约试驾通知发送失败（不阻塞主流程）: type={}, phone={}, cause={}",
-                    type, phone, exception.getMessage());
+            log.warn("预约试驾通知发送失败（不阻塞主流程）: type={}, appointmentNo={}, cause={}",
+                    message.getType(), message.getAppointmentNo(), exception.getMessage());
         }
     }
 }

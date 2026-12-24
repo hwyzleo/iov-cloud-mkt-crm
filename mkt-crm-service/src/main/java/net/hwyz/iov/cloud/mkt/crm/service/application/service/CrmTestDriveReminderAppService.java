@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.hwyz.iov.cloud.mkt.crm.service.common.enums.CrmNotificationType;
 import net.hwyz.iov.cloud.mkt.crm.service.domain.gateway.CrmNotificationGateway;
+import net.hwyz.iov.cloud.mkt.crm.service.domain.model.CrmNotificationMessage;
 import net.hwyz.iov.cloud.mkt.crm.service.domain.model.CrmTestDriveAppointment;
 import net.hwyz.iov.cloud.mkt.crm.service.domain.model.CrmTestDriveSlot;
 import net.hwyz.iov.cloud.mkt.crm.service.domain.repository.CrmTestDriveAppointmentRepository;
@@ -71,9 +72,9 @@ public class CrmTestDriveReminderAppService {
             }
             sent++;
             try {
-                notificationGateway.send(CrmNotificationType.APPOINTMENT_REMINDER, appointment.getPhone(),
-                        "提醒：您预约的试驾（单号：" + appointment.getAppointmentNo() + "）将于 "
-                                + slotStart.format(TIME_FORMAT) + " 开始，请准时到店。");
+                notificationGateway.send(CrmNotificationMessage.of(CrmNotificationType.APPOINTMENT_REMINDER,
+                        appointment, "提醒：您预约的试驾（单号：" + appointment.getAppointmentNo() + "）将于 "
+                                + slotStart.format(TIME_FORMAT) + " 开始，请准时到店。"));
             } catch (RuntimeException exception) {
                 log.warn("试驾前提醒发送失败（不阻塞）: appointmentNo={}, cause={}",
                         appointment.getAppointmentNo(), exception.getMessage());

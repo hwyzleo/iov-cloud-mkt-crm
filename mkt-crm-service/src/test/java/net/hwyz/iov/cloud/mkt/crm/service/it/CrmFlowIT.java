@@ -62,9 +62,13 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
+import net.hwyz.iov.cloud.edd.umr.api.service.MessageService;
+import net.hwyz.iov.cloud.mkt.crm.service.domain.model.CrmNotificationMessage;
 
 /**
  * 预约试驾全链路真实 MySQL 集成测试（MKT-CRM-DSN-CR-001）。
@@ -129,6 +133,8 @@ class CrmFlowIT {
     private CrmVmdVehicleClient vehicleClient;
     @MockBean
     private CrmNotificationGateway notificationGateway;
+    @MockBean
+    private MessageService messageService;
 
     @BeforeEach
     void cleanUp() {
@@ -165,7 +171,9 @@ class CrmFlowIT {
         assertNotNull(created.getAppointmentNo());
         assertEquals(1, count("SELECT booked_count FROM crm_test_drive_slot WHERE dealership_code = ?"
                 + " AND test_drive_date = ? AND slot_code = ?", DEALER, date, "AM"));
-        verify(notificationGateway).send(eq(CrmNotificationType.APPOINTMENT_SUBMITTED), eq("13800000001"), anyString());
+        verify(notificationGateway).send(argThat((CrmNotificationMessage m) ->
+                m.getType() == CrmNotificationType.APPOINTMENT_SUBMITTED
+                        && "u1".equals(m.getUserId()) && "13800000001".equals(m.getPhone())));
 
         CrmPageView<CrmTestDriveAppointmentView> mine = appService.listMine("u1", 0, 10);
         assertEquals(1L, mine.getTotal());
@@ -176,7 +184,9 @@ class CrmFlowIT {
                 .operator(OPERATOR).appointmentNo(created.getAppointmentNo()).salesStaffId("staff_1").build());
         assertEquals(TestDriveAppointmentStatus.CONFIRMED.name(), confirmed.getStatus());
         assertEquals("staff_1", confirmed.getSalesStaffId());
-        verify(notificationGateway).send(eq(CrmNotificationType.APPOINTMENT_CONFIRMED), eq("13800000001"), anyString());
+        verify(notificationGateway).send(argThat((CrmNotificationMessage m) ->
+                m.getType() == CrmNotificationType.APPOINTMENT_CONFIRMED
+                        && "u1".equals(m.getUserId()) && "13800000001".equals(m.getPhone())));
 
         CrmTestDriveAppointmentView completed = adminAppService.complete(CrmTestDriveActionCmd.builder()
                 .operator(OPERATOR).appointmentNo(created.getAppointmentNo()).build());
@@ -385,12 +395,13 @@ class CrmFlowIT {
         assertEquals(0, second);
         assertEquals(1L, count("SELECT reminder_sent FROM crm_test_drive_appointment WHERE appointment_no = ?",
                 created.getAppointmentNo()));
-        verify(notificationGateway).send(eq(CrmNotificationType.APPOINTMENT_REMINDER),
-                eq("13800000001"), anyString());
+        verify(notificationGateway).send(argThat((CrmNotificationMessage m) ->
+                m.getType() == CrmNotificationType.APPOINTMENT_REMINDER
+                        && "u1".equals(m.getUserId()) && "13800000001".equals(m.getPhone())));
 
         // 通知失败不阻塞主流程
         org.mockito.Mockito.doThrow(new RuntimeException("sms down")).when(notificationGateway)
-                .send(eq(CrmNotificationType.APPOINTMENT_SUBMITTED), anyString(), anyString());
+                .send(any());
         LocalDate date = LocalDate.now().plusDays(17);
         adminAppService.createSlot(slotCmd(DEALER, date, "AM", LocalTime.of(9, 0), LocalTime.of(10, 0), 2));
         CrmTestDriveAppointmentView stillCreated = appService.create(createCmd("u9", date, "AM").build());

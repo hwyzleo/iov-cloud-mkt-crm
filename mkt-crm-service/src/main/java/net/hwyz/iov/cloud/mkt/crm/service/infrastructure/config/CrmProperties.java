@@ -27,9 +27,41 @@ public class CrmProperties {
     private int pageSizeMax = 50;
 
     /**
+     * 通知配置
+     */
+    private Notification notification = new Notification();
+
+    /**
      * 试驾前提醒配置
      */
     private Reminder reminder = new Reminder();
+
+    /**
+     * 通知配置项
+     */
+    @Data
+    public static class Notification {
+
+        /**
+         * 通知实现模式：umr（EDD-UMR 消息中心，默认）/ mock（本地日志）
+         */
+        private String mode = "umr";
+
+        /**
+         * 消息中心分类代码
+         */
+        private String categoryCode = "TEST_DRIVE";
+
+        /**
+         * 是否同时触发 APP 推送
+         */
+        private boolean pushEnabled = true;
+
+        /**
+         * 推送模板代码（type=MP）
+         */
+        private String pushTemplateCode = "MESSAGE_CENTER_NOTIFY";
+    }
 
     /**
      * 试驾前提醒配置项

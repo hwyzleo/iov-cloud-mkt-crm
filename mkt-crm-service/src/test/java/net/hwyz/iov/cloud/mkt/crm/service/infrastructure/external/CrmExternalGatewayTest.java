@@ -30,6 +30,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import net.hwyz.iov.cloud.mkt.crm.service.domain.model.CrmNotificationMessage;
 
 /**
  * 主数据 Gateway 与 Mock 短信网关单元测试。
@@ -155,7 +156,8 @@ class CrmExternalGatewayTest {
     @DisplayName("Mock 短信网关不抛异常")
     void Mock短信网关() {
         MockSmsNotificationGateway gateway = new MockSmsNotificationGateway();
-        assertDoesNotThrow(() -> gateway.send(CrmNotificationType.APPOINTMENT_SUBMITTED,
-                "13800000000", "测试通知"));
+        assertDoesNotThrow(() -> gateway.send(CrmNotificationMessage.builder()
+                .type(CrmNotificationType.APPOINTMENT_SUBMITTED)
+                .userId("u1").phone("13800000000").content("测试通知").build()));
     }
 }
