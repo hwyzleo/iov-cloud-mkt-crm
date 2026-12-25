@@ -24,6 +24,7 @@ import net.hwyz.iov.cloud.mkt.crm.service.application.dto.result.CrmSlotRuleView
 import net.hwyz.iov.cloud.mkt.crm.service.application.dto.result.CrmSlotTemplateDetailView;
 import net.hwyz.iov.cloud.mkt.crm.service.application.dto.result.CrmSlotTemplateView;
 import net.hwyz.iov.cloud.mkt.crm.service.application.dto.result.CrmTestDriveSlotView;
+import net.hwyz.iov.cloud.mkt.crm.service.application.dto.result.CrmVehicleSeriesView;
 import net.hwyz.iov.cloud.mkt.crm.service.application.service.CrmTestDriveMetaAppService;
 import net.hwyz.iov.cloud.mkt.crm.service.application.service.CrmTestDriveSlotGenerationAppService;
 import net.hwyz.iov.cloud.mkt.crm.service.application.service.CrmTestDriveSlotTemplateAppService;
@@ -56,6 +57,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -311,8 +313,38 @@ class MptCrmTestDriveSlotControllerTest {
                 assertNotNull(method.getAnnotation(Log.class), method.getName());
             }
         }
-        assertEquals(3, getCount);
+        assertEquals(4, getCount);
         assertEquals(9, writeCount);
-        assertTrue(MptCrmTestDriveSlotController.class.getDeclaredMethods().length >= 13);
+        assertTrue(MptCrmTestDriveSlotController.class.getDeclaredMethods().length >= 14);
+    }
+
+    @Test
+    @DisplayName("端点 14：车系列表；可选 brandCode 透传；响应 {code,name}；权限 mkt:crm:query")
+    void 车系元数据端点契约() throws Exception {
+        when(metaAppService.listSeries("B1")).thenReturn(List.of(
+                CrmVehicleSeriesView.builder().code("S1").name("车系1").build()));
+        mockMvc.perform(get(BASE + "/meta/series").param("brandCode", "B1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("000000"))
+                .andExpect(jsonPath("$.data[0].code").value("S1"))
+                .andExpect(jsonPath("$.data[0].name").value("车系1"));
+        verify(metaAppService).listSeries("B1");
+
+        when(metaAppService.listSeries(null)).thenReturn(List.of());
+        mockMvc.perform(get(BASE + "/meta/series"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("000000"))
+                .andExpect(jsonPath("$.data").isArray())
+                .andExpect(jsonPath("$.data").isEmpty());
+        verify(metaAppService).listSeries(null);
+        verifyNoMoreInteractions(metaAppService);
+
+        Method seriesMethod = MptCrmTestDriveSlotController.class.getDeclaredMethod("series", String.class);
+        GetMapping getMapping = seriesMethod.getAnnotation(GetMapping.class);
+        assertNotNull(getMapping);
+        assertEquals("/meta/series", getMapping.value()[0]);
+        RequiresPermissions permissions = seriesMethod.getAnnotation(RequiresPermissions.class);
+        assertNotNull(permissions);
+        assertEquals("mkt:crm:query", permissions.value()[0]);
     }
 }

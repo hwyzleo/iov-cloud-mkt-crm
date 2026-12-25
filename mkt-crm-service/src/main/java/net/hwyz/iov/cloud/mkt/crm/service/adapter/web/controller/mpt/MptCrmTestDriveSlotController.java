@@ -20,6 +20,7 @@ import net.hwyz.iov.cloud.mkt.crm.service.application.dto.result.CrmSlotRuleView
 import net.hwyz.iov.cloud.mkt.crm.service.application.dto.result.CrmSlotTemplateDetailView;
 import net.hwyz.iov.cloud.mkt.crm.service.application.dto.result.CrmSlotTemplateView;
 import net.hwyz.iov.cloud.mkt.crm.service.application.dto.result.CrmTestDriveSlotView;
+import net.hwyz.iov.cloud.mkt.crm.service.application.dto.result.CrmVehicleSeriesView;
 import net.hwyz.iov.cloud.mkt.crm.service.application.service.CrmTestDriveMetaAppService;
 import net.hwyz.iov.cloud.mkt.crm.service.application.service.CrmTestDriveSlotGenerationAppService;
 import net.hwyz.iov.cloud.mkt.crm.service.application.service.CrmTestDriveSlotTemplateAppService;
@@ -249,5 +250,18 @@ public class MptCrmTestDriveSlotController {
             @RequestParam(value = "provinceCode", required = false) String provinceCode,
             @RequestParam(value = "cityCode", required = false) String cityCode) {
         return ApiResponse.ok(metaAppService.listDealerships(serviceType, provinceCode, cityCode));
+    }
+
+    /**
+     * 端点 14：车系列表（透传 EDD-MDM 主数据，响应视图 CrmVehicleSeriesView{code,name}）
+     *
+     * @param brandCode 品牌 code（可空）
+     * @return 车系列表
+     */
+    @RequiresPermissions("mkt:crm:query")
+    @GetMapping("/meta/series")
+    public ApiResponse<List<CrmVehicleSeriesView>> series(
+            @RequestParam(value = "brandCode", required = false) String brandCode) {
+        return ApiResponse.ok(metaAppService.listSeries(brandCode));
     }
 }
