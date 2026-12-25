@@ -1,11 +1,14 @@
 package net.hwyz.iov.cloud.mkt.crm.service.adapter.web.controller.mpt;
 
+import com.alibaba.fastjson2.JSON;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import net.hwyz.iov.cloud.framework.audit.annotation.Log;
+import net.hwyz.iov.cloud.framework.audit.aspect.LogAspect;
 import net.hwyz.iov.cloud.framework.security.annotation.RequiresPermissions;
 import net.hwyz.iov.cloud.framework.web.context.SecurityContextHolder;
 import net.hwyz.iov.cloud.mkt.crm.service.adapter.web.handler.CrmExceptionHandler;
+import net.hwyz.iov.cloud.mkt.crm.service.adapter.web.vo.request.CrmSlotOverrideRequest;
 import net.hwyz.iov.cloud.mkt.crm.service.application.dto.cmd.CrmSlotBatchCmd;
 import net.hwyz.iov.cloud.mkt.crm.service.application.dto.cmd.CrmSlotOverrideCmd;
 import net.hwyz.iov.cloud.mkt.crm.service.application.dto.cmd.CrmSlotRollCmd;
@@ -44,6 +47,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import java.lang.reflect.Method;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -145,7 +149,7 @@ class MptCrmTestDriveSlotControllerTest {
                 .andExpect(jsonPath("$.data.status").value("DISABLED"));
 
         mockMvc.perform(delete(BASE + "/slot-templates/1")).andExpect(status().isOk());
-        verify(templateAppService).deleteTemplate(1L);
+        verify(templateAppService).deleteTemplate(1L, "admin");
     }
 
     @Test
@@ -177,7 +181,7 @@ class MptCrmTestDriveSlotControllerTest {
         assertEquals("admin", updateCaptor.getValue().getOperator());
 
         mockMvc.perform(delete(BASE + "/slot-rules/2")).andExpect(status().isOk());
-        verify(templateAppService).deleteRule(2L);
+        verify(templateAppService).deleteRule(2L, "admin");
     }
 
     @Test
@@ -243,7 +247,7 @@ class MptCrmTestDriveSlotControllerTest {
                 .templateId(null).ruleId(null).build());
         mockMvc.perform(post(BASE + "/slots/overrides").contentType("application/json")
                         .content("{\"dealershipCode\":\"D1\",\"testDriveDate\":\"2026-12-25\","
-                                + "\"slotCode\":\"S1\",\"action\":\"CLOSE\"}"))
+                                + "\"slotCode\":\"S1\",\"action\":\"CLOSE\",\"remark\":\"SENSITIVE_REMARK\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.source").value("MANUAL"))
                 .andExpect(jsonPath("$.data.status").value("CLOSED"));
@@ -251,6 +255,27 @@ class MptCrmTestDriveSlotControllerTest {
         verify(generationAppService).override(overrideCaptor.capture());
         assertEquals("CLOSE", overrideCaptor.getValue().getAction());
         assertEquals("admin", overrideCaptor.getValue().getOperator());
+        Log overrideLog = Arrays.stream(MptCrmTestDriveSlotController.class.getDeclaredMethods())
+                .filter(method -> method.getName().equals("overrideSlot"))
+                .findFirst().orElseThrow().getAnnotation(Log.class);
+        assertNotNull(overrideLog);
+        assertTrue(Arrays.asList(overrideLog.excludeParamNames()).contains("remark"));
+    }
+
+    @Test
+    @DisplayName("例外覆盖 remark 不进入审计载荷（复用 PropertyPreExcludeFilter）")
+    void 覆盖备注审计载荷排除() {
+        CrmSlotOverrideRequest request = new CrmSlotOverrideRequest();
+        request.setDealershipCode("D1");
+        request.setTestDriveDate(LocalDate.of(2026, 12, 25));
+        request.setSlotCode("S1");
+        request.setAction("CLOSE");
+        request.setRemark("SENSITIVE_REMARK");
+        String auditPayload = JSON.toJSONString(request,
+                new LogAspect().excludePropertyPreFilter(new String[]{"remark"}));
+        assertNotNull(auditPayload);
+        assertTrue(auditPayload.contains("D1"));
+        assertTrue(!auditPayload.contains("remark") && !auditPayload.contains("SENSITIVE_REMARK"));
     }
 
     @Test

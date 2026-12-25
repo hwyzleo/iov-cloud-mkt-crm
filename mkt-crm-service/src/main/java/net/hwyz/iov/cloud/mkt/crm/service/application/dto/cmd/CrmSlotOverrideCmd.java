@@ -35,5 +35,8 @@ public class CrmSlotOverrideCmd {
 
     private Integer quota;
 
+    /**
+     * 覆盖备注：仅接收并做长度校验后丢弃，不落库，且不进入日志/审计明文
+     */
     private String remark;
 }

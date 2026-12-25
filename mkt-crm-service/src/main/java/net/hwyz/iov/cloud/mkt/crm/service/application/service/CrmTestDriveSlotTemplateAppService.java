@@ -173,10 +173,12 @@ public class CrmTestDriveSlotTemplateAppService {
     /**
      * 删除模板（同时删除规则，已生成时段行保留）
      *
-     * @param id 主键
+     * @param id       主键
+     * @param operator 操作人
      */
     @Transactional(rollbackFor = Exception.class)
-    public void deleteTemplate(Long id) {
+    public void deleteTemplate(Long id, String operator) {
+        CrmGuard.requireOperator(operator);
         CrmTestDriveSlotTemplate existing = requireTemplate(id);
         ruleRepository.deleteByTemplateId(existing.getId());
         templateRepository.deleteById(existing.getId());
@@ -271,10 +273,12 @@ public class CrmTestDriveSlotTemplateAppService {
     /**
      * 删除规则（已生成时段行保留）
      *
-     * @param id 主键
+     * @param id       主键
+     * @param operator 操作人
      */
     @Transactional(rollbackFor = Exception.class)
-    public void deleteRule(Long id) {
+    public void deleteRule(Long id, String operator) {
+        CrmGuard.requireOperator(operator);
         CrmTestDriveSlotRule existing = requireRule(id);
         ruleRepository.deleteById(existing.getId());
     }

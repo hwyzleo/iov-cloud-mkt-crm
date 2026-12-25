@@ -28,6 +28,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -69,6 +70,8 @@ class CrmTestDriveSlotGenerationAppServiceTest {
     private CrmTestDriveSlotRepository slotRepository;
     @Mock
     private CrmDealershipGateway dealershipGateway;
+    @Mock
+    private TransactionTemplate transactionTemplate;
 
     private CrmProperties properties;
     private CrmTestDriveSlotGenerationAppService service;
@@ -78,7 +81,7 @@ class CrmTestDriveSlotGenerationAppServiceTest {
         properties = new CrmProperties();
         service = new CrmTestDriveSlotGenerationAppService(templateRepository, ruleRepository,
                 slotRepository, dealershipGateway, new CrmTestDriveSlotGenerationPolicy(),
-                properties, Clock.fixed(NOW, ZoneOffset.UTC));
+                properties, Clock.fixed(NOW, ZoneOffset.UTC), transactionTemplate);
     }
 
     @Test
@@ -232,9 +235,13 @@ class CrmTestDriveSlotGenerationAppServiceTest {
             slot.setId(88L);
             return 1;
         });
+        assertCode(CrmErrorCode.CRM_INVALID_ARGUMENT, () -> service.override(
+                override("D1", "T3", "ADD_TEMP").startTime(LocalTime.of(14, 0))
+                        .endTime(LocalTime.of(15, 0)).quota(2).remark("x".repeat(501)).build()));
+
         CrmTestDriveSlotView added = service.override(
                 override("D1", "T2", "ADD_TEMP").startTime(LocalTime.of(14, 0))
-                        .endTime(LocalTime.of(15, 0)).quota(2).build());
+                        .endTime(LocalTime.of(15, 0)).quota(2).remark("SENSITIVE_REMARK").build());
         assertNotNull(added.getId());
         assertEquals("MANUAL", added.getSource());
         assertEquals("ENABLED", added.getStatus());

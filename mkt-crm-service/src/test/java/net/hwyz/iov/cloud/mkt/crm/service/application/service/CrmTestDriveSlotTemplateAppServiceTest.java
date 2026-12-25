@@ -72,6 +72,12 @@ class CrmTestDriveSlotTemplateAppServiceTest {
         CrmException badWeekday = assertThrows(CrmException.class, () -> service.createTemplate(
                 templateCmd().weekday(8).build()));
         assertEquals(CrmErrorCode.CRM_INVALID_ARGUMENT.getCode(), badWeekday.getErrorCode().getCode());
+        CrmException longName = assertThrows(CrmException.class, () -> service.createTemplate(
+                templateCmd().templateName("n".repeat(129)).build()));
+        assertEquals(CrmErrorCode.CRM_INVALID_ARGUMENT.getCode(), longName.getErrorCode().getCode());
+        CrmException longRemark = assertThrows(CrmException.class, () -> service.createTemplate(
+                templateCmd().remark("r".repeat(501)).build()));
+        assertEquals(CrmErrorCode.CRM_INVALID_ARGUMENT.getCode(), longRemark.getErrorCode().getCode());
 
         when(dealershipGateway.findDealership("D1")).thenReturn(Optional.empty());
         CrmException missingDealer = assertThrows(CrmException.class,
@@ -155,7 +161,8 @@ class CrmTestDriveSlotTemplateAppServiceTest {
         CrmException missingRule = assertThrows(CrmException.class,
                 () -> service.updateRule(ruleCmd().id(99L).build()));
         assertEquals(CrmErrorCode.CRM_SLOT_RULE_NOT_FOUND.getCode(), missingRule.getErrorCode().getCode());
-        CrmException deleteMissing = assertThrows(CrmException.class, () -> service.deleteRule(99L));
+        CrmException deleteMissing = assertThrows(CrmException.class,
+                () -> service.deleteRule(99L, "admin"));
         assertEquals(CrmErrorCode.CRM_SLOT_RULE_NOT_FOUND.getCode(),
                 deleteMissing.getErrorCode().getCode());
     }
@@ -188,10 +195,18 @@ class CrmTestDriveSlotTemplateAppServiceTest {
         assertEquals(5, updated.getQuota());
         verify(ruleRepository).update(any());
 
-        service.deleteRule(2L);
+        CrmException deleteRuleNoOperator = assertThrows(CrmException.class,
+                () -> service.deleteRule(2L, null));
+        assertEquals(CrmErrorCode.CRM_INVALID_ARGUMENT.getCode(),
+                deleteRuleNoOperator.getErrorCode().getCode());
+        service.deleteRule(2L, "admin");
         verify(ruleRepository).deleteById(2L);
 
-        service.deleteTemplate(1L);
+        CrmException deleteTemplateNoOperator = assertThrows(CrmException.class,
+                () -> service.deleteTemplate(1L, ""));
+        assertEquals(CrmErrorCode.CRM_INVALID_ARGUMENT.getCode(),
+                deleteTemplateNoOperator.getErrorCode().getCode());
+        service.deleteTemplate(1L, "admin");
         verify(ruleRepository).deleteByTemplateId(1L);
         verify(templateRepository).deleteById(1L);
     }

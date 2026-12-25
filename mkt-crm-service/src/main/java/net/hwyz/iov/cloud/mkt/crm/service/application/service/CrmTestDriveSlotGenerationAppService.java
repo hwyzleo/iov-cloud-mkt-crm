@@ -29,6 +29,7 @@ import net.hwyz.iov.cloud.mkt.crm.service.domain.service.CrmTestDriveSlotGenerat
 import net.hwyz.iov.cloud.mkt.crm.service.infrastructure.config.CrmProperties;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
 
 import java.time.Clock;
@@ -36,14 +37,12 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -63,6 +62,7 @@ public class CrmTestDriveSlotGenerationAppService {
     private final CrmTestDriveSlotGenerationPolicy policy;
     private final CrmProperties properties;
     private final Clock crmClock;
+    private final TransactionTemplate transactionTemplate;
 
     // ------------------------------------------------------------------
     // 批量预览 / 批量生成
@@ -122,7 +122,6 @@ public class CrmTestDriveSlotGenerationAppService {
      * @param cmd 批量命令
      * @return 生成统计与明细
      */
-    @Transactional(rollbackFor = Exception.class)
     public CrmSlotGenerationResultView generate(CrmSlotBatchCmd cmd) {
         CrmGuard.requireOperator(cmd.getOperator());
         BatchScope scope = resolveBatchScope(cmd);
@@ -139,7 +138,6 @@ public class CrmTestDriveSlotGenerationAppService {
      * @param cmd 滚动命令
      * @return 生成统计与明细
      */
-    @Transactional(rollbackFor = Exception.class)
     public CrmSlotGenerationResultView roll(CrmSlotRollCmd cmd) {
         CrmGuard.requireOperator(cmd.getOperator());
         return rollInternal(cmd.getDays());
@@ -150,7 +148,6 @@ public class CrmTestDriveSlotGenerationAppService {
      *
      * @return 生成统计与明细
      */
-    @Transactional(rollbackFor = Exception.class)
     public CrmSlotGenerationResultView rollDefault() {
         return rollInternal(null);
     }
@@ -188,6 +185,8 @@ public class CrmTestDriveSlotGenerationAppService {
         LocalDate testDriveDate = CrmGuard.requireDate(cmd.getTestDriveDate(), "试驾日期");
         String slotCode = CrmGuard.requireText(cmd.getSlotCode(), "时段编码", 32);
         TestDriveSlotAction action = parseAction(cmd.getAction());
+        // remark 仅接收并校验长度，显式丢弃：不落库、不写入任何日志/审计（@Log 已 excludeParamNames=remark）
+        CrmGuard.optionalText(cmd.getRemark(), "备注", 500);
         dealershipGateway.findDealership(dealershipCode)
                 .orElseThrow(() -> new CrmException(CrmErrorCode.CRM_DEALERSHIP_NOT_FOUND,
                         "门店不存在或不可用: " + dealershipCode));
@@ -465,7 +464,57 @@ public class CrmTestDriveSlotGenerationAppService {
         List<CrmSlotGenerationItemView> items = new ArrayList<>();
         boolean truncated = false;
         Instant now = Instant.now(crmClock);
+        Map<String, List<PlanEntry>> planByDealership = new LinkedHashMap<>();
         for (PlanEntry entry : plan) {
+            planByDealership.computeIfAbsent(entry.dealershipCode, key -> new ArrayList<>()).add(entry);
+        }
+        for (Map.Entry<String, List<PlanEntry>> dealershipPlan : planByDealership.entrySet()) {
+            try {
+                // 按门店独立事务：单门店失败仅回滚该门店，并累计 failedCount，不影响其它门店
+                DealershipOutcome outcome = transactionTemplate.execute(status ->
+                        executeDealershipPlan(dealershipPlan.getValue(), now));
+                if (outcome == null) {
+                    failed++;
+                    continue;
+                }
+                created += outcome.created;
+                raised += outcome.raised;
+                keep += outcome.keep;
+                skipManual += outcome.skipManual;
+                noTemplate += outcome.noTemplate;
+                for (CrmSlotGenerationItemView item : outcome.items) {
+                    if (items.size() < limit) {
+                        items.add(item);
+                    } else {
+                        truncated = true;
+                    }
+                }
+            } catch (RuntimeException exception) {
+                failed++;
+                log.warn("试驾时段生成门店失败，已仅回滚该门店事务: dealershipCode={}, cause={}",
+                        dealershipPlan.getKey(), exception.getMessage());
+            }
+        }
+        return CrmSlotGenerationResultView.builder()
+                .createdCount(created)
+                .raisedQuotaCount(raised)
+                .keepCount(keep)
+                .skipManualCount(skipManual)
+                .noTemplateCount(noTemplate)
+                .failedCount(failed)
+                .items(items)
+                .truncated(truncated)
+                .build();
+    }
+
+    private DealershipOutcome executeDealershipPlan(List<PlanEntry> entries, Instant now) {
+        int created = 0;
+        int raised = 0;
+        int keep = 0;
+        int skipManual = 0;
+        int noTemplate = 0;
+        List<CrmSlotGenerationItemView> items = new ArrayList<>();
+        for (PlanEntry entry : entries) {
             TestDriveSlotGenerationAction actualAction = entry.action;
             if (entry.action == TestDriveSlotGenerationAction.NO_TEMPLATE) {
                 noTemplate++;
@@ -509,22 +558,9 @@ public class CrmTestDriveSlotGenerationAppService {
                     actualAction = TestDriveSlotGenerationAction.KEEP;
                 }
             }
-            if (items.size() < limit) {
-                items.add(toItem(entry, actualAction));
-            } else {
-                truncated = true;
-            }
+            items.add(toItem(entry, actualAction));
         }
-        return CrmSlotGenerationResultView.builder()
-                .createdCount(created)
-                .raisedQuotaCount(raised)
-                .keepCount(keep)
-                .skipManualCount(skipManual)
-                .noTemplateCount(noTemplate)
-                .failedCount(failed)
-                .items(items)
-                .truncated(truncated)
-                .build();
+        return new DealershipOutcome(created, raised, keep, skipManual, noTemplate, items);
     }
 
     private CrmSlotGenerationItemView toItem(PlanEntry entry, TestDriveSlotGenerationAction action) {
@@ -551,6 +587,25 @@ public class CrmTestDriveSlotGenerationAppService {
 
     private String slotKey(String dealershipCode, LocalDate date, String slotCode) {
         return dealershipCode + "|" + date + "|" + slotCode;
+    }
+
+    private static final class DealershipOutcome {
+        private final int created;
+        private final int raised;
+        private final int keep;
+        private final int skipManual;
+        private final int noTemplate;
+        private final List<CrmSlotGenerationItemView> items;
+
+        private DealershipOutcome(int created, int raised, int keep, int skipManual,
+                                  int noTemplate, List<CrmSlotGenerationItemView> items) {
+            this.created = created;
+            this.raised = raised;
+            this.keep = keep;
+            this.skipManual = skipManual;
+            this.noTemplate = noTemplate;
+            this.items = items;
+        }
     }
 
     private static final class BatchScope {

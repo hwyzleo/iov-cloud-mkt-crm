@@ -125,7 +125,7 @@ public class MptCrmTestDriveSlotController {
     @RequiresPermissions("mkt:crm:manage")
     @DeleteMapping("/slot-templates/{id}")
     public ApiResponse<Void> deleteTemplate(@PathVariable("id") Long id) {
-        templateAppService.deleteTemplate(id);
+        templateAppService.deleteTemplate(id, OperatorResolver.currentOperator());
         return ApiResponse.ok();
     }
 
@@ -173,7 +173,7 @@ public class MptCrmTestDriveSlotController {
     @RequiresPermissions("mkt:crm:manage")
     @DeleteMapping("/slot-rules/{id}")
     public ApiResponse<Void> deleteRule(@PathVariable("id") Long id) {
-        templateAppService.deleteRule(id);
+        templateAppService.deleteRule(id, OperatorResolver.currentOperator());
         return ApiResponse.ok();
     }
 
@@ -225,7 +225,8 @@ public class MptCrmTestDriveSlotController {
      * @param request 覆盖请求
      * @return 时段配额视图
      */
-    @Log(title = "试驾时段例外覆盖", businessType = BusinessType.UPDATE)
+    @Log(title = "试驾时段例外覆盖", businessType = BusinessType.UPDATE,
+            excludeParamNames = {"remark"})
     @RequiresPermissions("mkt:crm:manage")
     @PostMapping("/slots/overrides")
     public ApiResponse<CrmTestDriveSlotView> overrideSlot(@RequestBody CrmSlotOverrideRequest request) {

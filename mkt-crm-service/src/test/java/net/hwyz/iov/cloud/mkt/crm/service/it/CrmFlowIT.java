@@ -51,6 +51,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -157,7 +158,7 @@ class CrmFlowIT {
     @Test
     @DisplayName("AT-001：配置资源/配额 → 手机端预约 → 查询详情 → 后台确认/完成")
     void 全流程闭环() {
-        LocalDate date = LocalDate.now().plusDays(10);
+        LocalDate date = LocalDate.now(ZoneOffset.UTC).plusDays(10);
         CrmTestDriveVehicleView vehicle = adminAppService.createVehicle(CrmTestDriveVehicleCmd.builder()
                 .operator(OPERATOR).dealershipCode(DEALER).seriesCode(SERIES).vin("VIN_IT").build());
         assertNotNull(vehicle.getId());
@@ -199,7 +200,7 @@ class CrmFlowIT {
     @Test
     @DisplayName("AT-002：配额并发扣减不超卖（quota=1 两个用户并发仅一人成功，另一人 103004）")
     void 并发配额扣减() throws Exception {
-        LocalDate date = LocalDate.now().plusDays(11);
+        LocalDate date = LocalDate.now(ZoneOffset.UTC).plusDays(11);
         adminAppService.createVehicle(CrmTestDriveVehicleCmd.builder()
                 .operator(OPERATOR).dealershipCode(DEALER).seriesCode(SERIES).build());
         adminAppService.createSlot(slotCmd(DEALER, date, "AM", LocalTime.of(9, 0), LocalTime.of(10, 0), 1));
@@ -235,7 +236,7 @@ class CrmFlowIT {
     @Test
     @DisplayName("AT-003：重复预约返回已存在单号；取消释放配额后可重新预约")
     void 重复预约与取消释放() {
-        LocalDate date = LocalDate.now().plusDays(12);
+        LocalDate date = LocalDate.now(ZoneOffset.UTC).plusDays(12);
         adminAppService.createVehicle(CrmTestDriveVehicleCmd.builder()
                 .operator(OPERATOR).dealershipCode(DEALER).seriesCode(SERIES).build());
         adminAppService.createSlot(slotCmd(DEALER, date, "AM", LocalTime.of(9, 0), LocalTime.of(10, 0), 2));
@@ -264,8 +265,8 @@ class CrmFlowIT {
     @Test
     @DisplayName("AT-004：改期取消原单释放配额 + 新单关联原单号")
     void 改期() {
-        LocalDate date = LocalDate.now().plusDays(13);
-        LocalDate newDate = LocalDate.now().plusDays(14);
+        LocalDate date = LocalDate.now(ZoneOffset.UTC).plusDays(13);
+        LocalDate newDate = LocalDate.now(ZoneOffset.UTC).plusDays(14);
         adminAppService.createVehicle(CrmTestDriveVehicleCmd.builder()
                 .operator(OPERATOR).dealershipCode(DEALER).seriesCode(SERIES).build());
         adminAppService.createSlot(slotCmd(DEALER, date, "AM", LocalTime.of(9, 0), LocalTime.of(10, 0), 2));
@@ -288,7 +289,7 @@ class CrmFlowIT {
         // 改期可更换门店/车系：按目标门店车系校验资源与配额，原单释放
         adminAppService.createVehicle(CrmTestDriveVehicleCmd.builder()
                 .operator(OPERATOR).dealershipCode(DEALER_2).seriesCode(SERIES_2).build());
-        LocalDate date3 = LocalDate.now().plusDays(18);
+        LocalDate date3 = LocalDate.now(ZoneOffset.UTC).plusDays(18);
         adminAppService.createSlot(slotCmd(DEALER_2, date3, "AM", LocalTime.of(9, 0), LocalTime.of(10, 0), 2));
         CrmTestDriveAppointmentView moved = appService.reschedule(CrmTestDriveRescheduleCmd.builder()
                 .userId("u1").appointmentNo(rescheduled.getAppointmentNo())
@@ -314,7 +315,7 @@ class CrmFlowIT {
     @Test
     @DisplayName("AT-005：试驾车资源下线拒绝新增预约，存量预约可取消；后台取消释放配额")
     void 资源下线与后台取消() {
-        LocalDate date = LocalDate.now().plusDays(15);
+        LocalDate date = LocalDate.now(ZoneOffset.UTC).plusDays(15);
         CrmTestDriveVehicleView vehicle = adminAppService.createVehicle(CrmTestDriveVehicleCmd.builder()
                 .operator(OPERATOR).dealershipCode(DEALER).seriesCode(SERIES).build());
         adminAppService.createSlot(slotCmd(DEALER, date, "AM", LocalTime.of(9, 0), LocalTime.of(10, 0), 2));
@@ -340,7 +341,7 @@ class CrmFlowIT {
     @Test
     @DisplayName("AT-006：时段配额约束（重复配置/低于已预约/有预约改编码/有预约删除）+ 乐观锁")
     void 时段配额约束() {
-        LocalDate date = LocalDate.now().plusDays(16);
+        LocalDate date = LocalDate.now(ZoneOffset.UTC).plusDays(16);
         adminAppService.createVehicle(CrmTestDriveVehicleCmd.builder()
                 .operator(OPERATOR).dealershipCode(DEALER).seriesCode(SERIES).build());
         CrmTestDriveSlotView slot = adminAppService.createSlot(
@@ -382,7 +383,7 @@ class CrmFlowIT {
     @Test
     @DisplayName("AT-007：试驾前提醒扫描 CAS 幂等 + 通知失败不阻塞预约")
     void 试驾前提醒与通知失败() {
-        LocalDate tomorrow = LocalDate.now().plusDays(1);
+        LocalDate tomorrow = LocalDate.now(ZoneOffset.UTC).plusDays(1);
         adminAppService.createVehicle(CrmTestDriveVehicleCmd.builder()
                 .operator(OPERATOR).dealershipCode(DEALER).seriesCode(SERIES).build());
         adminAppService.createSlot(slotCmd(DEALER, tomorrow, "PM", LocalTime.of(23, 0), LocalTime.of(23, 30), 2));
@@ -403,7 +404,7 @@ class CrmFlowIT {
         // 通知失败不阻塞主流程
         org.mockito.Mockito.doThrow(new RuntimeException("sms down")).when(notificationGateway)
                 .send(any());
-        LocalDate date = LocalDate.now().plusDays(17);
+        LocalDate date = LocalDate.now(ZoneOffset.UTC).plusDays(17);
         adminAppService.createSlot(slotCmd(DEALER, date, "AM", LocalTime.of(9, 0), LocalTime.of(10, 0), 2));
         CrmTestDriveAppointmentView stillCreated = appService.create(createCmd("u9", date, "AM").build());
         assertEquals(TestDriveAppointmentStatus.PENDING_CONFIRM.name(), stillCreated.getStatus());
