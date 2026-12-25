@@ -98,7 +98,32 @@ public enum CrmErrorCode implements ErrorCode {
     /**
      * 时段配额配置已存在（同门店同日期同时段）
      */
-    CRM_SLOT_CONFLICT("103017", "该门店日期时段配额已存在");
+    CRM_SLOT_CONFLICT("103017", "该门店日期时段配额已存在"),
+
+    /**
+     * 试驾时段排班模板不存在
+     */
+    CRM_SLOT_TEMPLATE_NOT_FOUND("103018", "时段模板不存在"),
+
+    /**
+     * 该门店该星期模板已存在或同模板时段编码重复
+     */
+    CRM_SLOT_TEMPLATE_CONFLICT("103019", "该门店该星期模板已存在 / 同模板时段编码重复"),
+
+    /**
+     * 试驾时段规则不存在
+     */
+    CRM_SLOT_RULE_NOT_FOUND("103020", "时段规则不存在"),
+
+    /**
+     * 批量生成日期范围非法/超上限或门店数超限
+     */
+    CRM_SLOT_BATCH_RANGE_INVALID("103021", "批量生成日期范围非法/超上限或门店数超限"),
+
+    /**
+     * 时段已有预约不允许关闭
+     */
+    CRM_SLOT_CLOSE_CONFLICT("103022", "时段已有预约不允许关闭");
 
     private final String code;
     private final String message;

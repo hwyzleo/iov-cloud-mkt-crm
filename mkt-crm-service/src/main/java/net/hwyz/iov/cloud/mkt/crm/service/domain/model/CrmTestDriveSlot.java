@@ -4,6 +4,8 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import net.hwyz.iov.cloud.mkt.crm.service.common.enums.TestDriveSlotSource;
+import net.hwyz.iov.cloud.mkt.crm.service.common.enums.TestDriveSlotStatus;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -47,6 +49,26 @@ public class CrmTestDriveSlot {
      */
     private Integer version;
 
+    /**
+     * 来源：MANUAL 手工/例外，TEMPLATE 模板生成
+     */
+    private TestDriveSlotSource source;
+
+    /**
+     * 状态：ENABLED 启用，CLOSED 关闭
+     */
+    private TestDriveSlotStatus status;
+
+    /**
+     * 来源模板主键（模板生成时记录）
+     */
+    private Long templateId;
+
+    /**
+     * 来源规则主键（模板生成时记录）
+     */
+    private Long ruleId;
+
     private Instant createdAt;
 
     private Instant updatedAt;
@@ -69,5 +91,23 @@ public class CrmTestDriveSlot {
      */
     public java.time.LocalDateTime startDateTime() {
         return testDriveDate.atTime(startTime);
+    }
+
+    /**
+     * 是否启用状态
+     *
+     * @return 是否启用
+     */
+    public boolean enabled() {
+        return status == TestDriveSlotStatus.ENABLED;
+    }
+
+    /**
+     * 是否手工来源（受保护不被自动生成覆盖）
+     *
+     * @return 是否手工来源
+     */
+    public boolean manualSource() {
+        return source == TestDriveSlotSource.MANUAL;
     }
 }

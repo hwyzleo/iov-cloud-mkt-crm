@@ -116,7 +116,9 @@ public class CrmExceptionHandler {
                 || CrmErrorCode.CRM_SERIES_NOT_FOUND.getCode().equals(code)
                 || CrmErrorCode.CRM_DEALERSHIP_NOT_FOUND.getCode().equals(code)
                 || CrmErrorCode.CRM_SLOT_NOT_FOUND.getCode().equals(code)
-                || CrmErrorCode.CRM_TEST_DRIVE_VEHICLE_NOT_FOUND.getCode().equals(code)) {
+                || CrmErrorCode.CRM_TEST_DRIVE_VEHICLE_NOT_FOUND.getCode().equals(code)
+                || CrmErrorCode.CRM_SLOT_TEMPLATE_NOT_FOUND.getCode().equals(code)
+                || CrmErrorCode.CRM_SLOT_RULE_NOT_FOUND.getCode().equals(code)) {
             return HttpStatus.NOT_FOUND;
         }
         if (CrmErrorCode.CRM_SLOT_FULL.getCode().equals(code)
@@ -124,7 +126,9 @@ public class CrmExceptionHandler {
                 || CrmErrorCode.CRM_STATE_CONFLICT.getCode().equals(code)
                 || CrmErrorCode.CRM_CANCEL_RESCHEDULE_TOO_LATE.getCode().equals(code)
                 || CrmErrorCode.CRM_APPOINTMENT_TERMINAL.getCode().equals(code)
-                || CrmErrorCode.CRM_SLOT_CONFLICT.getCode().equals(code)) {
+                || CrmErrorCode.CRM_SLOT_CONFLICT.getCode().equals(code)
+                || CrmErrorCode.CRM_SLOT_TEMPLATE_CONFLICT.getCode().equals(code)
+                || CrmErrorCode.CRM_SLOT_CLOSE_CONFLICT.getCode().equals(code)) {
             return HttpStatus.CONFLICT;
         }
         if (CrmErrorCode.CRM_TEMPORARILY_UNAVAILABLE.getCode().equals(code)) {

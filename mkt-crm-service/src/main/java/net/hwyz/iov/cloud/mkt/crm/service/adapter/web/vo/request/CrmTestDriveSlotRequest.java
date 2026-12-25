@@ -1,5 +1,6 @@
 package net.hwyz.iov.cloud.mkt.crm.service.adapter.web.vo.request;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.Data;
 
 import java.time.LocalDate;
@@ -10,6 +11,7 @@ import java.time.LocalDate;
  * @author hwyz_leo
  */
 @Data
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class CrmTestDriveSlotRequest {
 
     private String dealershipCode;

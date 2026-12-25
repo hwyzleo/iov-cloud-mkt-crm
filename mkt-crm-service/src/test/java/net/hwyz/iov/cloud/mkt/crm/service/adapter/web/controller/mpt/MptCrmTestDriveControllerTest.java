@@ -191,6 +191,20 @@ class MptCrmTestDriveControllerTest {
     }
 
     @Test
+    @DisplayName("更新时段配额请求无 status 字段：请求体携带 status 也按忽略处理")
+    void 更新时段忽略status字段() throws Exception {
+        when(adminAppService.updateSlot(any())).thenReturn(CrmTestDriveSlotView.builder()
+                .id(1L).dealershipCode("D_1").slotCode("S1").quota(3)
+                .source("MANUAL").status("ENABLED").build());
+        mockMvc.perform(put(BASE + "/slots/1").contentType("application/json")
+                        .content("{\"dealershipCode\":\"D_1\",\"testDriveDate\":\"2026-12-25\","
+                                + "\"slotCode\":\"S1\",\"startTime\":\"10:00\",\"endTime\":\"11:00\","
+                                + "\"quota\":3,\"status\":\"CLOSED\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("ENABLED"));
+    }
+
+    @Test
     @DisplayName("时段请求时间格式非法：400 + 103000")
     void 时段时间格式非法() throws Exception {
         mockMvc.perform(post(BASE + "/slots").contentType("application/json")

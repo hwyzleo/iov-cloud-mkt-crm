@@ -12,6 +12,8 @@ import net.hwyz.iov.cloud.mkt.crm.service.application.dto.result.CrmTestDriveSlo
 import net.hwyz.iov.cloud.mkt.crm.service.application.dto.result.CrmTestDriveVehicleView;
 import net.hwyz.iov.cloud.mkt.crm.service.common.enums.CrmNotificationType;
 import net.hwyz.iov.cloud.mkt.crm.service.common.enums.TestDriveAppointmentStatus;
+import net.hwyz.iov.cloud.mkt.crm.service.common.enums.TestDriveSlotSource;
+import net.hwyz.iov.cloud.mkt.crm.service.common.enums.TestDriveSlotStatus;
 import net.hwyz.iov.cloud.mkt.crm.service.common.enums.TestDriveVehicleStatus;
 import net.hwyz.iov.cloud.mkt.crm.service.common.exception.CrmErrorCode;
 import net.hwyz.iov.cloud.mkt.crm.service.common.exception.CrmException;
@@ -333,6 +335,10 @@ public class CrmTestDriveAdminAppService {
                 .quota(cmd.getQuota())
                 .bookedCount(0)
                 .version(0)
+                .source(TestDriveSlotSource.MANUAL)
+                .status(TestDriveSlotStatus.ENABLED)
+                .templateId(null)
+                .ruleId(null)
                 .createdAt(now)
                 .updatedAt(now)
                 .build();
@@ -371,6 +377,11 @@ public class CrmTestDriveAdminAppService {
             throw new CrmException(CrmErrorCode.CRM_SLOT_CONFLICT,
                     "该门店日期时段配额已存在: " + dealershipCode + "/" + date + "/" + slotCode);
         }
+        boolean slotChanged = !java.util.Objects.equals(existing.getQuota(), cmd.getQuota())
+                || !java.util.Objects.equals(existing.getStartTime(), cmd.getStartTime())
+                || !java.util.Objects.equals(existing.getEndTime(), cmd.getEndTime());
+        TestDriveSlotSource updatedSource = slotChanged
+                ? TestDriveSlotSource.MANUAL : existing.getSource();
         Instant now = Instant.now(crmClock);
         int expectedVersion = existing.getVersion() == null ? 0 : existing.getVersion();
         CrmTestDriveSlot updated = existing.toBuilder()
@@ -380,6 +391,7 @@ public class CrmTestDriveAdminAppService {
                 .startTime(cmd.getStartTime())
                 .endTime(cmd.getEndTime())
                 .quota(cmd.getQuota())
+                .source(updatedSource)
                 .version(expectedVersion + 1)
                 .updatedAt(now)
                 .build();

@@ -1,6 +1,8 @@
 package net.hwyz.iov.cloud.mkt.crm.service.adapter.web.controller.mpt;
 
 import lombok.RequiredArgsConstructor;
+import net.hwyz.iov.cloud.framework.audit.annotation.Log;
+import net.hwyz.iov.cloud.framework.audit.enums.BusinessType;
 import net.hwyz.iov.cloud.framework.common.bean.ApiResponse;
 import net.hwyz.iov.cloud.framework.security.annotation.RequiresPermissions;
 import net.hwyz.iov.cloud.mkt.crm.service.adapter.web.assembler.CrmWebAssembler;
@@ -70,6 +72,7 @@ public class MptCrmTestDriveController {
      * @param request       销售顾问
      * @return 预约单视图
      */
+    @Log(title = "试驾预约管理", businessType = BusinessType.UPDATE)
     @RequiresPermissions("mkt:crm:manage")
     @PostMapping("/appointments/{appointmentNo}/action/confirm")
     public ApiResponse<CrmTestDriveAppointmentView> confirm(
@@ -85,6 +88,7 @@ public class MptCrmTestDriveController {
      * @param appointmentNo 预约单号
      * @return 预约单视图
      */
+    @Log(title = "试驾预约管理", businessType = BusinessType.UPDATE)
     @RequiresPermissions("mkt:crm:manage")
     @PostMapping("/appointments/{appointmentNo}/action/complete")
     public ApiResponse<CrmTestDriveAppointmentView> complete(@PathVariable("appointmentNo") String appointmentNo) {
@@ -98,6 +102,7 @@ public class MptCrmTestDriveController {
      * @param appointmentNo 预约单号
      * @return 预约单视图
      */
+    @Log(title = "试驾预约管理", businessType = BusinessType.UPDATE)
     @RequiresPermissions("mkt:crm:manage")
     @PostMapping("/appointments/{appointmentNo}/action/no-show")
     public ApiResponse<CrmTestDriveAppointmentView> noShow(@PathVariable("appointmentNo") String appointmentNo) {
@@ -112,6 +117,7 @@ public class MptCrmTestDriveController {
      * @param request       取消原因（可空）
      * @return 预约单视图
      */
+    @Log(title = "试驾预约管理", businessType = BusinessType.UPDATE)
     @RequiresPermissions("mkt:crm:manage")
     @PostMapping("/appointments/{appointmentNo}/action/cancel")
     public ApiResponse<CrmTestDriveAppointmentView> cancel(
@@ -160,6 +166,7 @@ public class MptCrmTestDriveController {
      * @param request 配置请求
      * @return 视图
      */
+    @Log(title = "试驾车资源管理", businessType = BusinessType.INSERT)
     @RequiresPermissions("mkt:crm:manage")
     @PostMapping("/vehicles")
     public ApiResponse<CrmTestDriveVehicleView> createVehicle(@RequestBody CrmTestDriveVehicleRequest request) {
@@ -174,6 +181,7 @@ public class MptCrmTestDriveController {
      * @param request 配置请求
      * @return 视图
      */
+    @Log(title = "试驾车资源管理", businessType = BusinessType.UPDATE)
     @RequiresPermissions("mkt:crm:manage")
     @PutMapping("/vehicles/{id}")
     public ApiResponse<CrmTestDriveVehicleView> updateVehicle(
@@ -189,6 +197,7 @@ public class MptCrmTestDriveController {
      * @param id 主键
      * @return 空响应
      */
+    @Log(title = "试驾车资源管理", businessType = BusinessType.DELETE)
     @RequiresPermissions("mkt:crm:manage")
     @DeleteMapping("/vehicles/{id}")
     public ApiResponse<Void> deleteVehicle(@PathVariable("id") Long id) {
@@ -234,6 +243,7 @@ public class MptCrmTestDriveController {
      * @param request 配置请求
      * @return 视图
      */
+    @Log(title = "试驾时段配额管理", businessType = BusinessType.INSERT)
     @RequiresPermissions("mkt:crm:manage")
     @PostMapping("/slots")
     public ApiResponse<CrmTestDriveSlotView> createSlot(@RequestBody CrmTestDriveSlotRequest request) {
@@ -248,6 +258,7 @@ public class MptCrmTestDriveController {
      * @param request 配置请求
      * @return 视图
      */
+    @Log(title = "试驾时段配额管理", businessType = BusinessType.UPDATE)
     @RequiresPermissions("mkt:crm:manage")
     @PutMapping("/slots/{id}")
     public ApiResponse<CrmTestDriveSlotView> updateSlot(
@@ -263,6 +274,7 @@ public class MptCrmTestDriveController {
      * @param id 主键
      * @return 空响应
      */
+    @Log(title = "试驾时段配额管理", businessType = BusinessType.DELETE)
     @RequiresPermissions("mkt:crm:manage")
     @DeleteMapping("/slots/{id}")
     public ApiResponse<Void> deleteSlot(@PathVariable("id") Long id) {

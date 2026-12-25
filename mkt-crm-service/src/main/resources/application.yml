@@ -14,6 +14,11 @@ spring:
   jackson:
     serialization:
       write-dates-as-timestamps: false
+  task:
+    scheduling:
+      pool:
+        # 与试驾前提醒定时任务隔离：至少 2 个调度线程，避免滚动生成阻塞提醒扫描
+        size: ${CRM_SCHEDULING_POOL_SIZE:2}
   cloud:
     openfeign:
       client:
@@ -51,3 +56,11 @@ crm:
     enabled: ${CRM_REMINDER_ENABLED:true}
     scan-interval-ms: ${CRM_REMINDER_SCAN_INTERVAL_MS:60000}
     lead-minutes: ${CRM_REMINDER_LEAD_MINUTES:1440}
+  # 试驾时段排班模板与自动滚动生成
+  slot-generation:
+    enabled: ${CRM_SLOT_GENERATION_ENABLED:true}
+    cron: '${CRM_SLOT_GENERATION_CRON:0 30 0 * * ?}'
+    rolling-days: ${CRM_SLOT_GENERATION_ROLLING_DAYS:30}
+    max-range-days: ${CRM_SLOT_GENERATION_MAX_RANGE_DAYS:90}
+    preview-detail-limit: ${CRM_SLOT_GENERATION_PREVIEW_DETAIL_LIMIT:500}
+    max-dealerships: ${CRM_SLOT_GENERATION_MAX_DEALERSHIPS:200}

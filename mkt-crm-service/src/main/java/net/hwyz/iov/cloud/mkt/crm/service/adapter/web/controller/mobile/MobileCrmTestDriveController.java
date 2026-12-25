@@ -10,7 +10,7 @@ import net.hwyz.iov.cloud.mkt.crm.service.adapter.web.vo.request.CrmTestDriveRes
 import net.hwyz.iov.cloud.mkt.crm.service.application.dto.result.CrmDealershipView;
 import net.hwyz.iov.cloud.mkt.crm.service.application.dto.result.CrmPageView;
 import net.hwyz.iov.cloud.mkt.crm.service.application.dto.result.CrmTestDriveAppointmentView;
-import net.hwyz.iov.cloud.mkt.crm.service.application.dto.result.CrmTestDriveSlotView;
+import net.hwyz.iov.cloud.mkt.crm.service.application.dto.result.CrmMobileTestDriveSlotView;
 import net.hwyz.iov.cloud.mkt.crm.service.application.dto.result.CrmVehicleSeriesView;
 import net.hwyz.iov.cloud.mkt.crm.service.application.service.CrmTestDriveAppService;
 import net.hwyz.iov.cloud.mkt.crm.service.application.service.CrmTestDriveMetaAppService;
@@ -145,7 +145,7 @@ public class MobileCrmTestDriveController {
      * @return 时段列表
      */
     @GetMapping("/meta/slots")
-    public ApiResponse<List<CrmTestDriveSlotView>> slots(
+    public ApiResponse<List<CrmMobileTestDriveSlotView>> slots(
             @RequestParam("dealershipCode") String dealershipCode,
             @RequestParam("testDriveDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate testDriveDate) {
         return ApiResponse.ok(metaAppService.listSlots(dealershipCode, testDriveDate));

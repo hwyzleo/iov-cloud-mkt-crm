@@ -1,6 +1,7 @@
 package net.hwyz.iov.cloud.mkt.crm.service.infrastructure.config;
 
 import net.hwyz.iov.cloud.mkt.crm.service.domain.service.CrmTestDrivePolicy;
+import net.hwyz.iov.cloud.mkt.crm.service.domain.service.CrmTestDriveSlotGenerationPolicy;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -22,6 +23,16 @@ public class CrmDomainConfig {
     @Bean
     public CrmTestDrivePolicy crmTestDrivePolicy() {
         return new CrmTestDrivePolicy();
+    }
+
+    /**
+     * 试驾时段自动生成领域规则
+     *
+     * @return 生成策略
+     */
+    @Bean
+    public CrmTestDriveSlotGenerationPolicy crmTestDriveSlotGenerationPolicy() {
+        return new CrmTestDriveSlotGenerationPolicy();
     }
 
     /**

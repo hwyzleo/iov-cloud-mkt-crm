@@ -14,6 +14,7 @@ import net.hwyz.iov.cloud.mkt.crm.service.application.dto.cmd.CrmTestDriveSlotCm
 import net.hwyz.iov.cloud.mkt.crm.service.application.dto.cmd.CrmTestDriveVehicleCmd;
 import net.hwyz.iov.cloud.mkt.crm.service.application.dto.result.CrmPageView;
 import net.hwyz.iov.cloud.mkt.crm.service.application.dto.result.CrmTestDriveAppointmentView;
+import net.hwyz.iov.cloud.mkt.crm.service.application.dto.result.CrmMobileTestDriveSlotView;
 import net.hwyz.iov.cloud.mkt.crm.service.application.dto.result.CrmTestDriveSlotView;
 import net.hwyz.iov.cloud.mkt.crm.service.application.dto.result.CrmTestDriveVehicleView;
 import net.hwyz.iov.cloud.mkt.crm.service.application.service.CrmTestDriveAdminAppService;
@@ -162,7 +163,7 @@ class CrmFlowIT {
         assertNotNull(vehicle.getId());
         adminAppService.createSlot(slotCmd(DEALER, date, "AM", LocalTime.of(9, 0), LocalTime.of(10, 0), 2));
 
-        List<CrmTestDriveSlotView> slots = metaAppService.listSlots(DEALER, date);
+        List<CrmMobileTestDriveSlotView> slots = metaAppService.listSlots(DEALER, date);
         assertEquals(1, slots.size());
         assertEquals(2, slots.get(0).getRemainingCount());
 

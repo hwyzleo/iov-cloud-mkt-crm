@@ -51,6 +51,18 @@ public class CrmTestDriveSlotPo implements Serializable {
     @TableField("version")
     private Integer version;
 
+    @TableField("source")
+    private String source;
+
+    @TableField("status")
+    private String status;
+
+    @TableField("template_id")
+    private Long templateId;
+
+    @TableField("rule_id")
+    private Long ruleId;
+
     @TableField(value = "created_at", jdbcType = JdbcType.TIMESTAMP, typeHandler = UtcInstantTypeHandler.class)
     private Instant createdAt;
 

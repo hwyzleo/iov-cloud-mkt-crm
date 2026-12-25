@@ -9,6 +9,7 @@ import net.hwyz.iov.cloud.mkt.crm.service.application.dto.result.CrmPageView;
 import net.hwyz.iov.cloud.mkt.crm.service.application.dto.result.CrmTestDriveAppointmentView;
 import net.hwyz.iov.cloud.mkt.crm.service.common.enums.CrmNotificationType;
 import net.hwyz.iov.cloud.mkt.crm.service.common.enums.TestDriveAppointmentStatus;
+import net.hwyz.iov.cloud.mkt.crm.service.common.enums.TestDriveSlotStatus;
 import net.hwyz.iov.cloud.mkt.crm.service.common.exception.CrmErrorCode;
 import net.hwyz.iov.cloud.mkt.crm.service.common.exception.CrmException;
 import net.hwyz.iov.cloud.mkt.crm.service.common.util.CrmGuard;
@@ -78,6 +79,7 @@ public class CrmTestDriveAppService {
         CrmTestDriveSlot slot = slotRepository.findBySlot(dealershipCode, testDriveDate, slotCode)
                 .orElseThrow(() -> new CrmException(CrmErrorCode.CRM_SLOT_NOT_FOUND,
                         "试驾时段配额不存在: " + dealershipCode + "/" + testDriveDate + "/" + slotCode));
+        requireSlotEnabledAndNotStarted(slot);
         appointmentRepository.findActiveDuplicate(userId, dealershipCode, seriesCode, testDriveDate, slotCode, null)
                 .ifPresent(existing -> {
                     throw new CrmException(CrmErrorCode.CRM_DUPLICATE_APPOINTMENT,
@@ -205,9 +207,10 @@ public class CrmTestDriveAppService {
                 ? optionalSeries : original.getSeriesCode();
         requireMasterData(targetSeriesCode, targetDealershipCode);
         requireEnabledVehicle(targetDealershipCode, targetSeriesCode);
-        slotRepository.findBySlot(targetDealershipCode, newDate, newSlotCode)
+        CrmTestDriveSlot targetSlot = slotRepository.findBySlot(targetDealershipCode, newDate, newSlotCode)
                 .orElseThrow(() -> new CrmException(CrmErrorCode.CRM_SLOT_NOT_FOUND,
                         "试驾时段配额不存在: " + targetDealershipCode + "/" + newDate + "/" + newSlotCode));
+        requireSlotEnabledAndNotStarted(targetSlot);
         appointmentRepository.findActiveDuplicate(owner, targetDealershipCode,
                         targetSeriesCode, newDate, newSlotCode, original.getAppointmentNo())
                 .ifPresent(existing -> {
@@ -270,6 +273,18 @@ public class CrmTestDriveAppService {
         dealershipGateway.findDealership(dealershipCode)
                 .orElseThrow(() -> new CrmException(CrmErrorCode.CRM_DEALERSHIP_NOT_FOUND,
                         "门店不存在或不可用: " + dealershipCode));
+    }
+
+    private void requireSlotEnabledAndNotStarted(CrmTestDriveSlot slot) {
+        if (slot.getStatus() != null && slot.getStatus() != TestDriveSlotStatus.ENABLED) {
+            throw new CrmException(CrmErrorCode.CRM_SLOT_NOT_FOUND,
+                    "试驾时段配额不存在或已关闭: " + slot.getSlotCode());
+        }
+        if (slot.getStartTime() == null
+                || !slot.startDateTime().isAfter(LocalDateTime.now(crmClock))) {
+            throw new CrmException(CrmErrorCode.CRM_INVALID_ARGUMENT,
+                    "所选时段已开始或时间非法，请选择晚于当前时间的时段");
+        }
     }
 
     private void requireEnabledVehicle(String dealershipCode, String seriesCode) {

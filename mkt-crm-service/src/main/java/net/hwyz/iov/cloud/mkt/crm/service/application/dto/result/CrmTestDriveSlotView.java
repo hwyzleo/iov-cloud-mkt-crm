@@ -35,4 +35,24 @@ public class CrmTestDriveSlotView {
     private Integer bookedCount;
 
     private Integer remainingCount;
+
+    /**
+     * 来源：MANUAL 手工/例外，TEMPLATE 模板生成
+     */
+    private String source;
+
+    /**
+     * 状态：ENABLED 启用，CLOSED 关闭
+     */
+    private String status;
+
+    /**
+     * 来源模板主键
+     */
+    private Long templateId;
+
+    /**
+     * 来源规则主键
+     */
+    private Long ruleId;
 }

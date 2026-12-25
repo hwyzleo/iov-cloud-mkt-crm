@@ -37,6 +37,11 @@ public class CrmProperties {
     private Reminder reminder = new Reminder();
 
     /**
+     * 试驾时段自动生成配置
+     */
+    private SlotGeneration slotGeneration = new SlotGeneration();
+
+    /**
      * 通知配置项
      */
     @Data
@@ -85,6 +90,43 @@ public class CrmProperties {
         private long leadMinutes = 1440L;
     }
 
+    /**
+     * 试驾时段自动生成配置项
+     */
+    @Data
+    public static class SlotGeneration {
+
+        /**
+         * 是否启用时段自动生成（含每日滚动定时任务）
+         */
+        private boolean enabled = true;
+
+        /**
+         * 每日滚动生成 cron（默认 UTC 00:30 = 北京时间 08:30）
+         */
+        private String cron = "0 30 0 * * ?";
+
+        /**
+         * 滚动生成未来天数（窗口 [today+1, today+N]，不含今日）
+         */
+        private int rollingDays = 30;
+
+        /**
+         * 单次批量/滚动生成允许的最大日期范围天数
+         */
+        private int maxRangeDays = 90;
+
+        /**
+         * 预览/生成响应中明细最大返回条数
+         */
+        private int previewDetailLimit = 500;
+
+        /**
+         * 单次批量生成允许的最大门店数
+         */
+        private int maxDealerships = 200;
+    }
+
     @PostConstruct
     public void clamp() {
         if (pageSizeDefault <= 0) {
@@ -104,6 +146,27 @@ public class CrmProperties {
         }
         if (reminder.getLeadMinutes() > 7L * 24 * 60) {
             reminder.setLeadMinutes(7L * 24 * 60);
+        }
+        if (slotGeneration == null) {
+            slotGeneration = new SlotGeneration();
+        }
+        if (slotGeneration.getCron() == null || slotGeneration.getCron().trim().isEmpty()) {
+            slotGeneration.setCron("0 30 0 * * ?");
+        }
+        if (slotGeneration.getRollingDays() <= 0) {
+            slotGeneration.setRollingDays(30);
+        }
+        if (slotGeneration.getMaxRangeDays() <= 0) {
+            slotGeneration.setMaxRangeDays(90);
+        }
+        if (slotGeneration.getRollingDays() > slotGeneration.getMaxRangeDays()) {
+            slotGeneration.setRollingDays(slotGeneration.getMaxRangeDays());
+        }
+        if (slotGeneration.getPreviewDetailLimit() <= 0) {
+            slotGeneration.setPreviewDetailLimit(500);
+        }
+        if (slotGeneration.getMaxDealerships() <= 0) {
+            slotGeneration.setMaxDealerships(200);
         }
     }
 }

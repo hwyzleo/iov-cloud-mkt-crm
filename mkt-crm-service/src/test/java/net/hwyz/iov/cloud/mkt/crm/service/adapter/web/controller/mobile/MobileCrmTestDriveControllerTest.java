@@ -8,7 +8,7 @@ import net.hwyz.iov.cloud.mkt.crm.service.application.dto.cmd.CrmTestDriveCreate
 import net.hwyz.iov.cloud.mkt.crm.service.application.dto.cmd.CrmTestDriveRescheduleCmd;
 import net.hwyz.iov.cloud.mkt.crm.service.application.dto.result.CrmPageView;
 import net.hwyz.iov.cloud.mkt.crm.service.application.dto.result.CrmTestDriveAppointmentView;
-import net.hwyz.iov.cloud.mkt.crm.service.application.dto.result.CrmTestDriveSlotView;
+import net.hwyz.iov.cloud.mkt.crm.service.application.dto.result.CrmMobileTestDriveSlotView;
 import net.hwyz.iov.cloud.mkt.crm.service.application.service.CrmTestDriveAppService;
 import net.hwyz.iov.cloud.mkt.crm.service.application.service.CrmTestDriveMetaAppService;
 import net.hwyz.iov.cloud.mkt.crm.service.common.exception.CrmErrorCode;
@@ -153,13 +153,17 @@ class MobileCrmTestDriveControllerTest {
     @DisplayName("元数据：门店/车系/可用时段")
     void 元数据查询() throws Exception {
         when(metaAppService.listSlots(eq("D_1"), eq(LocalDate.of(2026, 12, 25))))
-                .thenReturn(List.of(CrmTestDriveSlotView.builder()
+                .thenReturn(List.of(CrmMobileTestDriveSlotView.builder()
                         .id(1L).slotCode("S1").startTime("10:00").endTime("11:00")
                         .quota(3).bookedCount(1).remainingCount(2).build()));
         mockMvc.perform(get(BASE + "/meta/slots")
                         .param("dealershipCode", "D_1").param("testDriveDate", "2026-12-25"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data[0].remainingCount").value(2));
+                .andExpect(jsonPath("$.data[0].remainingCount").value(2))
+                .andExpect(jsonPath("$.data[0].source").doesNotExist())
+                .andExpect(jsonPath("$.data[0].status").doesNotExist())
+                .andExpect(jsonPath("$.data[0].templateId").doesNotExist())
+                .andExpect(jsonPath("$.data[0].ruleId").doesNotExist());
         mockMvc.perform(get(BASE + "/meta/dealerships"))
                 .andExpect(status().isOk());
         mockMvc.perform(get(BASE + "/meta/series"))
